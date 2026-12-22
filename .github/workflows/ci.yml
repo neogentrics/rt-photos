@@ -161,7 +161,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: rt-photos-linux-legacy
-          path: dist-legacy/*.deb
+          path: |
+            dist-legacy/*.deb
+            dist-legacy/legacy*-linux.yml
           if-no-files-found: error
           retention-days: 14
       # Installed the way a person installs it. The package sets up Electron's sandbox helper itself (build/linux-after-install.sh),
@@ -215,13 +217,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: rt-photos-mac
-          path: dist/*.dmg
+          path: |
+            dist/*.dmg
+            dist/latest*-mac.yml
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: rt-photos-mac-legacy
-          path: dist-legacy/*.dmg
+          path: |
+            dist-legacy/*.dmg
+            dist-legacy/legacy*-mac.yml
           if-no-files-found: error
           retention-days: 14
       # Opened and dragged to Applications the way a person does it, then used by the same tests as the source.
