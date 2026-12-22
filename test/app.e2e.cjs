@@ -207,7 +207,7 @@ test('a large picture is shrunk to fit; a file over the size limit says so', asy
 test('the shared themes, light and dark, are picked and remembered', async (t) => {
   const { app, page } = await launch(t);
   const look = () => page.evaluate(() => [document.documentElement.dataset.tone, getComputedStyle(document.body).backgroundColor]);
-  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-key="theme"] [data-value="${theme}"]`); };
+  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-sec="colours"] [data-value="${theme}"]`); };
   await choose('light');
   const light = await look();
   await choose('dark');
@@ -217,6 +217,26 @@ test('the shared themes, light and dark, are picked and remembered', async (t) =
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
   await page.waitForTimeout(200);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
+});
+
+test('a typeface is picked from the picker and remembered, and a font file the person adds is kept on this computer', async (t) => {
+  const { app, page } = await launch(t);
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  await page.click('#theme-button');
+  await page.click('#theme-menu [data-sec="fonts"] [data-value="lexend"]');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.font), 'lexend');
+  // the bundled files load from the app itself (the page's security policy allows no other place)
+  assert.ok(await page.evaluate(async () => (await document.fonts.load('16px Lexend')).length > 0), 'Lexend did not load');
+  // a font the person adds goes in through the picker's own file chooser and is kept in the app's data folder
+  const mine = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-font-')), 'My Test Face.woff2');
+  fs.copyFileSync(path.join(ROOT, 'src', 'renderer', 'shared', 'theme', 'fonts', 'lexend', 'lexend-latin-wght-normal.woff2'), mine);
+  await page.setInputFiles('#theme-menu .rt-file', mine);
+  await page.waitForFunction(() => document.documentElement.dataset.font === 'user');
+  await page.waitForTimeout(300);
+  const kept = fs.existsSync(path.join(user, 'fonts')) ? fs.readdirSync(path.join(user, 'fonts')) : [];
+  assert.ok(kept.some((f) => /woff2$/i.test(f)), `the added font is not in the data folder: ${kept}`);
+  const saved = JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
+  assert.match(saved.font, /^user:/);
 });
 
 // Owner finding, 12 December: a look has to change every surface, not only the toolbar. Each surface of this app, in each theme,
@@ -237,7 +257,7 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('types').show(); });
   const surfaces = {
     'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
-    'file types dialog': '#types', 'theme pop-up': '#theme-menu', 'theme list': '#theme-menu .seg-themes', 'chosen theme': '#theme-menu .seg-themes button.active',
+    'file types dialog': '#types', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
   };
   const read = (theme, look) => page.evaluate(([th, l, sels]) => {
     const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
@@ -266,8 +286,7 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   assert.deepStrictEqual(unchanged, [], 'surfaces a look left as Solid has them');
   await transparency('reduce');
   const [night] = list.themes.filter((x) => x.id === 'dark');
-  // The chosen theme is a button: it keeps its sheen, which is not see-through
-  const panes = async (look) => { const got = await read(night, look); delete got['chosen theme']; return got; };
+  const panes = (look) => read(night, look);
   assert.deepStrictEqual(await panes('glass'), await panes('solid'), 'with less see-through asked for, the panes stay as Solid has them');
 });
 
@@ -380,7 +399,7 @@ test('the first start brings the old settings across and leaves the old folder e
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')), { theme: 'light', look: 'crystal' });
   // a change made in the new app stays in the new folder
   await page.click('#theme-button');
-  await page.click('#theme-menu [data-key="theme"] [data-value="dark"]');
+  await page.click('#theme-menu [data-sec="colours"] [data-value="dark"]');
   await page.waitForTimeout(300);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
   assert.deepStrictEqual(fs.readFileSync(path.join(old, 'settings.json')), before);

@@ -14,7 +14,10 @@ import { run, sync as syncShared, verify as verifyShared } from './shared-sync.m
 
 export const THEME = {
   repository: 'neogentrics/recon-theme',
-  pieces: ['theme'],
+  // modules.json has a group for the theme's files, one for the shared typeface files and one for each family, so an app can take
+  // fewer. They all live in the theme's folder, so every group lands in the one folder the page loads them from.
+  pieces: ['theme', 'fonts', 'font-atkinson-hyperlegible-next', 'font-lexend', 'font-opendyslexic', 'font-inter', 'font-literata', 'font-jetbrains-mono'],
+  folder: () => 'theme',
   into: 'src/renderer/shared',    // the window loads these from here, unchanged
   lock: 'theme.lock',
   script: 'scripts/theme-sync.mjs',

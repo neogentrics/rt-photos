@@ -17,6 +17,7 @@ const migrate = require('./migrate');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
+const { pathToFileURL } = require('node:url');
 const SMOKE = process.argv.includes('--smoke');
 
 // Nothing resolves, except the few GitHub hosts the updater reaches after the person said yes (update-feed.js).
@@ -49,7 +50,13 @@ function writeSettings(settings) {
   fs.writeFileSync(settingsFile(), JSON.stringify(settings));
 }
 function saveSettings(settings) {
-  writeSettings({ ...readSettings(), theme: String(settings?.theme).slice(0, 40), look: String(settings?.look).slice(0, 20) });
+  writeSettings({
+    ...readSettings(),
+    theme: String(settings?.theme).slice(0, 40),
+    look: String(settings?.look).slice(0, 20),
+    crystal: settings?.crystal === true,
+    font: String(settings?.font || 'theme').slice(0, 160),    // 'theme', a family's id, or user:<file name>
+  });
 }
 
 let checked = false;          // once per start, unless the person asks from the Help menu
@@ -234,7 +241,8 @@ function start() {
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
+    const lists = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
+    const state = { themes: lists('themes'), looks: lists('looks'), fonts: lists('fonts'), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -248,6 +256,15 @@ function start() {
     });
     return state;
   });
+  // The fonts a person adds: plain files in one folder of this app's own data folder, checked again here, never uploaded.
+  // The four handlers and createFolderStorage are the theme's (theme/README.md, section 8); the page is not trusted to have checked.
+  const fonts = import(pathToFileURL(path.join(SHARED, 'fonts-folder.mjs')).href)
+    .then((m) => m.createFolderStorage(path.join(app.getPath('userData'), 'fonts')));
+  ipcMain.handle('fonts:list', async () => (await fonts).list());
+  ipcMain.handle('fonts:read', async (event, id) => (await fonts).read(id));
+  ipcMain.handle('fonts:write', async (event, meta, bytes) => (await fonts).write(meta, new Uint8Array(bytes)));
+  ipcMain.handle('fonts:remove', async (event, id) => (await fonts).remove(id));
+
   ipcMain.handle('open-dialog', () => choose());
   ipcMain.handle('open-dropped', (event, file) => (typeof file === 'string' && file ? open(file) : null));
   ipcMain.handle('step', (event, by) => {
