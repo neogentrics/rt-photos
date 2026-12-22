@@ -759,7 +759,7 @@ test('nothing is shown before the person answers, and after No nothing is shown 
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
 });
 
-test('after Yes, a newer version is shown on the update card, and Later puts it away', async (t) => {
+test('after Yes, a newer version is shown on the update card, and Later puts it away', { skip: BUILT ? 'an installed app never listens to a made-up answer' : false }, async (t) => {
   const { app, page } = await launch(t, path.join(folder, 'a.jpg'), NEWER);
   await app.evaluate(({ shell }) => { global.__opened = []; shell.openExternal = async (url) => { global.__opened.push(url); }; });
   await page.click('#ask-yes');
@@ -772,7 +772,7 @@ test('after Yes, a newer version is shown on the update card, and Later puts it 
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
 });
 
-test('a downloaded update shows Restart to update, which asks the app to restart', async (t) => {
+test('a downloaded update shows Restart to update, which asks the app to restart', { skip: BUILT ? 'an installed app never listens to a made-up answer' : false }, async (t) => {
   const ready = { RPHOTOS_TEST_UPDATE: JSON.stringify({ state: 'ready', version: '99.0.0' }) };
   const { page } = await launch(t, path.join(folder, 'a.jpg'), ready);
   await page.click('#ask-yes');
