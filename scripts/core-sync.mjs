@@ -8,7 +8,7 @@ import { run, verify as verifyShared } from './shared-sync.mjs';
 
 export const CORE = {
   repository: 'neogentrics/recon-core',
-  pieces: ['update-notice'],
+  pieces: ["update-notice", "updater"],
   into: 'src/renderer/shared-core',
   lock: 'core.lock',
   script: 'scripts/core-sync.mjs',

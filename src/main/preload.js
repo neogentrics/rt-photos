@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('photos', {
   fullScreen: (on_) => ipcRenderer.invoke('full-screen', on_),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   updatesChoice: (yes) => ipcRenderer.invoke('updates-choice', yes),
+  restartForUpdate: () => ipcRenderer.invoke('update-restart'),
   openReleases: () => ipcRenderer.invoke('open-releases'),
   onUpdate: on('update'),
   onPicture: on('picture'),

@@ -725,41 +725,41 @@ test('turning to a page that never finishes is stopped by the time limit, and th
   assert.match(stopped.message, /took more than 1 second to show, so it was stopped/);
 });
 
-// ---- New versions. A server on this computer stands in for GitHub, and counts what it is asked.
-async function feed(t, releases) {
-  const asked = [];
-  const server = require('node:http').createServer((req, res) => { asked.push(req.url); res.end(JSON.stringify(releases)); });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  t.after(() => server.close());
-  return { asked, env: { RPHOTOS_UPDATE_FEED: `http://127.0.0.1:${server.address().port}/releases` } };
-}
+// ---- New versions. The updater itself is tested in recon-core and test/updates.test.cjs; here a made-up answer stands in for it
+// (an unpackaged app listens to RPHOTOS_TEST_UPDATE, only after the person has said yes).
+const NEWER = { RPHOTOS_TEST_UPDATE: JSON.stringify({ state: 'available', version: '99.0.0' }) };
 
-test('nothing is checked before the person answers, and after No nothing is checked either', async (t) => {
-  const { asked, env } = await feed(t, [{ tag_name: 'v99.0.0' }]);
-  const { page } = await launch(t, path.join(folder, 'a.jpg'), env);
+test('nothing is shown before the person answers, and after No nothing is shown either', async (t) => {
+  const { page } = await launch(t, path.join(folder, 'a.jpg'), NEWER);
   await page.waitForSelector('#ask-updates', { state: 'visible' });
   await page.waitForTimeout(1500);
-  assert.deepStrictEqual(asked, []);
+  assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
   await page.click('#ask-no');
   await page.waitForTimeout(1500);
-  assert.deepStrictEqual(asked, []);
   assert.strictEqual(await page.isVisible('#ask-updates'), false);
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
 });
 
 test('after Yes, a newer version is shown on the update card, and Later puts it away', async (t) => {
-  const { asked, env } = await feed(t, [{ tag_name: 'v99.0.0' }]);
-  const { app, page } = await launch(t, path.join(folder, 'a.jpg'), env);
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'), NEWER);
   await app.evaluate(({ shell }) => { global.__opened = []; shell.openExternal = async (url) => { global.__opened.push(url); }; });
   await page.click('#ask-yes');
   await page.waitForSelector('.rt-update-notice', { state: 'visible' });
-  assert.strictEqual(asked.length, 1);
   assert.match(await page.textContent('.rt-update-notice'), /Version 99\.0\.0 is available/);
   await page.click('.rt-update-primary');
   await page.waitForTimeout(300);
   assert.deepStrictEqual(await app.evaluate(() => global.__opened), ['https://github.com/neogentrics/rt-photos/releases']);
   await page.click('.rt-update-later');
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
+});
+
+test('a downloaded update shows Restart to update, which asks the app to restart', async (t) => {
+  const ready = { RPHOTOS_TEST_UPDATE: JSON.stringify({ state: 'ready', version: '99.0.0' }) };
+  const { page } = await launch(t, path.join(folder, 'a.jpg'), ready);
+  await page.click('#ask-yes');
+  await page.waitForSelector('.rt-update-notice', { state: 'visible' });
+  assert.match(await page.textContent('.rt-update-notice'), /Restart to update/);
+  assert.strictEqual(await page.evaluate(() => typeof window.photos.restartForUpdate), 'function');
 });
 
 test('Help has the keyboard shortcuts, and every button has a name', async (t) => {

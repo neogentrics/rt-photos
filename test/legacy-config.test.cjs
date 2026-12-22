@@ -11,7 +11,7 @@ const legacy = require('../build/legacy.config.cjs');
 test('the legacy build has exactly the old id and names, and the new build none of them', () => {
   assert.strictEqual(legacy.appId, 'com.recontowers.photos');
   assert.strictEqual(legacy.productName, 'Recon Photos');                       // Linux: Recon-Photos, below
-  assert.deepStrictEqual(legacy.extraMetadata, { name: 'recon-photos', productName: 'Recon Photos' });
+  assert.deepStrictEqual(legacy.extraMetadata, { name: 'recon-photos', productName: 'Recon Photos', updateChannel: 'legacy' });
   assert.strictEqual(legacy.nsis.artifactName, 'Recon-Photos-Setup-${version}.${ext}');
   assert.strictEqual(legacy.mac.artifactName, 'Recon-Photos-${version}-mac-${arch}.${ext}');
   assert.strictEqual(legacy.linux.artifactName, 'Recon-Photos-${version}-linux-${arch}.${ext}');

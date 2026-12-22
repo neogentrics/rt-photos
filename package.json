@@ -1,7 +1,7 @@
 {
   "name": "rt-photos",
   "productName": "RT Photos",
-  "version": "0.2.0-alpha.1",
+  "version": "0.2.0-alpha.2",
   "description": "One safe picture viewer that works on your own computer.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -71,7 +71,13 @@
     "electronLanguages": [
       "en-US"
     ],
-    "publish": null,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "neogentrics",
+        "repo": "rt-photos"
+      }
+    ],
     "win": {
       "target": [
         "nsis",
@@ -149,5 +155,8 @@
         }
       }
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

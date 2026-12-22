@@ -289,7 +289,7 @@ $('types-close').addEventListener('click', () => $('types').close());
 $('keys-close').addEventListener('click', () => $('keys').close());
 
 // New versions: nothing is checked until the person says yes, and a newer one is only shown, on the suite's one card.
-const notice = window.UpdateNotice.createUpdateNotice({ onDownload: () => window.photos.openReleases() });
+const notice = window.UpdateNotice.createUpdateNotice({ onRestart: () => window.photos.restartForUpdate(), onDownload: () => window.photos.openReleases() });
 window.photos.onUpdate((status) => notice.update(status));
 for (const [id, yes] of [['ask-yes', true], ['ask-no', false]]) {
   $(id).addEventListener('click', () => { $('ask-updates').hidden = true; window.photos.updatesChoice(yes); });

@@ -48,7 +48,7 @@ Asked and answered 7 December 2026; all eight are answered. Each has six choices
 - **F. None.**
 
 ## 6. Checking for updates
-**Answer: A.**
+**Answer: A.** (19 December: the owner asked that every app update the way RT Markdown Reader does. After the yes, an installed Windows copy and the Linux AppImage download the update in the background and offer Restart to update; the portable file, the .deb and the Mac app are told and sent to the releases page. The question is still asked first, and nothing goes online before the yes.)
 - **A. Ask once on first start, and recommend yes. (Recommended)** Nothing goes online without your yes, and you hear why security updates matter here.
 - **B. On from the start, with a switch to turn it off.**
 - **C. Only when you press Check for Updates.**
