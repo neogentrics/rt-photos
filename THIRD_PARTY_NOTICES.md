@@ -1,8 +1,8 @@
 # Third-party notices
 
-Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, or for the installer's parts from each project's own page. **Nothing here is GPL or AGPL.** No HEVC decoder is included.
+RT Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source components, each under its own licence. This list is kept in step with every library that ships, with the licence read from the package itself, or for the installer's parts from each project's own page. **Nothing here is GPL or AGPL.** No HEVC decoder is included.
 
-## In the app (7 December 2026)
+## In the app (7 December 2026, updated 19 December)
 
 | Component | Licence | Used for |
 |---|---|---|
@@ -11,6 +11,23 @@ Recon Photos is proprietary (see [LICENSE](LICENSE)). It includes open-source co
 | Toolbar icon shapes from recon-theme v0.6.0, some the same as or adapted from Feather and Lucide | MIT (Feather) and ISC (Lucide); both notices are in [docs/licences/icons.md](docs/licences/icons.md), which ships with the app | The icons on the toolbar |
 | recon-theme v0.6.0 (Recon Towers' own) | Recon Towers' own, proprietary | The shared looks, copied under `src/renderer/shared/theme/` and locked by `theme.lock` |
 | Readers for TIFF, QOI, TGA, PNM and the HEIF container (`src/renderer/tiff.js`, `qoi.js`, `tga.js`, `pnm.js`, `heif.js`) | Recon Towers' own, proprietary. Written for this app from the published format descriptions (TIFF 6.0 and Adobe's Technical Note 2, the QOI specification, the TGA 2.0 specification, the Netpbm format pages); no code was taken from any library. Deflate inside a TIFF is unpacked by the window's own decompressor (Chromium) | Opening those pictures |
+
+## The picture decoders inside Chromium (read on 19 December 2026)
+
+Chromium decodes the pictures it opens for us (JPEG, PNG and animated PNG, GIF, WebP, AVIF, JPEG XL, BMP, ICO, CUR and SVG). Their names and licences below are read from `LICENSES.chromium.html` in Electron 45's own package, the file that ships with every build of the app (the installed-app tests check that it is there). Each licence's full text is in that file.
+
+| Picture type | Decoder in Chromium | Licence, as that file prints it |
+|---|---|---|
+| JPEG | libjpeg-turbo; zune-jpeg | libjpeg-turbo: BSD-style (IJG and BSD, with a zlib-style part); zune-jpeg: Apache 2.0 |
+| PNG, animated PNG | png (the Rust crate) | Apache 2.0 |
+| GIF | GifPlayer Animated GIF Library | Apache 2.0 |
+| WebP | libwebp | BSD-style (three clauses) |
+| AVIF | CrabbyAvif, with dav1d and libgav1 for the AV1 pictures | CrabbyAvif: Apache 2.0; dav1d: BSD-style (VideoLAN); libgav1: Apache 2.0 |
+| JPEG XL | jxl (the JPEG XL Project) | BSD-style (three clauses) |
+| BMP, ICO, CUR, SVG | Skia and Chromium's own readers; FreeType for text in an SVG | Skia: BSD-style (Google); FreeType: the FreeType Project License |
+| Shared by the above | zlib; libyuv; Brotli | zlib licence; BSD-style; MIT |
+
+None is GPL or AGPL. FFmpeg is in Electron too, under the LGPL (see above); the app does not use it to open a picture. We ship no HEVC decoder (on Linux's test machines Electron found none): HEIC is decoded by the computer's own decoder, or not at all. The decoders we wrote ourselves are in the table at the top.
 
 ## In the Windows installer and portable file
 

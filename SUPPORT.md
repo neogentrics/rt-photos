@@ -4,4 +4,4 @@
 
 **It's a security problem.** Please don't open a public issue. Follow [SECURITY.md](SECURITY.md).
 
-Recon Photos is being planned and has no release yet. Support is on a best-effort basis.
+RT Photos is being planned and has no release yet. Support is on a best-effort basis.

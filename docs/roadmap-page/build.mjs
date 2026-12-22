@@ -31,8 +31,8 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Recon Photos Roadmap</title>
-<meta name="claude:search" content="Roadmap for Recon Photos, a picture viewer for Windows, macOS and Linux. Lists every planned and proposed version with its features and their status, which picture formats arrive when, later ideas and what is not planned. Has search and a filter by status.">
+<title>RT Photos Roadmap</title>
+<meta name="claude:search" content="Roadmap for RT Photos, a picture viewer for Windows, macOS and Linux. Lists every planned and proposed version with its features and their status, which picture formats arrive when, later ideas and what is not planned. Has search and a filter by status.">
 <style>
 /* layout: header, strip of versions like film frames, one block per version, formats table, notes */
 :root{--bg:#f4f3fa;--card:#fff;--ink:#1c1838;--soft:#5a557a;--line:#d8d5ea;--gold:#8a5a00;--accent:#4a3a9c;--done:#1f6b3a;color-scheme:light}
@@ -70,7 +70,7 @@ th,td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-top:1px s
 </head>
 <body>
 <main>
-<h1>Recon Photos roadmap</h1>
+<h1>RT Photos roadmap</h1>
 <p class="soft">One safe picture viewer for Windows, macOS and Linux. Planning stage, no app yet. ${done} of ${all.length} features done. Updated ${esc(updated)}. No dates are promised, and versions can change.</p>
 <nav aria-label="Versions">${releases.map((r) => `<a href="#${id(r.version)}">${esc(r.version)}<small>${r.items.filter((i) => i.state[0] === 'done').length}/${r.items.length}</small></a>`).join('')}</nav>
 <div class="tools">

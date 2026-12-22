@@ -142,7 +142,7 @@ async function raster(p, id, page = 0, known = 0) {
     pages = got.pages || 0;
     made = canvasOf(got);
   } catch (err) {
-    wrong = err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged, or uses something Recon Photos can’t read.`;
+    wrong = err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged, or uses something RT Photos can’t read.`;
   }
   if (id !== view.id) { if (made) made.width = 0; return; }
   window.photos.shown(p.id);

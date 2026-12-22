@@ -27,8 +27,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm test
+      # Before the unit tests: one of them reads the licence file that comes with Electron's download
       - run: npx install-electron
+      - run: npm test
       # npm cannot give Electron's sandbox helper the ownership it needs on Linux; an installed package would.
       - name: Set up the sandbox helper
         if: runner.os == 'Linux'
@@ -56,12 +57,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run dist:win
+      # The second build, for people who already have the old app installed: same id and names, new code (build/legacy.config.cjs)
+      - run: npm run dist:win:legacy
       # Kept before any test of them, so they can be tried even when a test fails. The job still fails then, and
       # release.yml drafts nothing unless every job passed.
       - uses: actions/upload-artifact@v4
         with:
-          name: recon-photos-windows
+          name: rt-photos-windows
           path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rt-photos-windows-legacy
+          path: dist-legacy/*.exe
           if-no-files-found: error
           retention-days: 14
       # Installed the way a person installs it, then used by the same tests as the app run from source.
@@ -69,17 +78,17 @@ jobs:
         shell: pwsh
         timeout-minutes: 12
         run: |
-          $setup = (Get-Item dist/Recon-Photos-Setup-*.exe).FullName
+          $setup = (Get-Item dist/RT-Photos-Setup-*.exe).FullName
           $install = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "the installer said $($install.ExitCode)" }
-          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Recon Photos.exe' | Select-Object -First 1
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'RT Photos.exe' | Select-Object -First 1
           if (-not $app) { throw 'the app was not installed' }
           foreach ($f in 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'LICENSES.chromium.html', 'LGPL-2.1.txt') {
             if (-not (Test-Path (Join-Path $app.DirectoryName $f))) { throw "$f was not installed" }
           }
           if (Get-ChildItem $app.DirectoryName -Recurse -Filter 'elevate.exe') { throw 'elevate.exe was installed' }
           # NSIS makes these itself now that electron-builder's calls to the WinShell plug-in are taken out
-          foreach ($link in (Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/Recon Photos.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Recon Photos.lnk')) {
+          foreach ($link in (Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/RT Photos.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RT Photos.lnk')) {
             if (-not (Test-Path $link)) { throw "the shortcut $link was not made" }
             $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
             if ($target -ne $app.FullName) { throw "the shortcut $link points at $target" }
@@ -91,7 +100,7 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $portable = (Get-Item dist/Recon-Photos-Portable-*.exe).FullName
+          $portable = (Get-Item dist/RT-Photos-Portable-*.exe).FullName
           $picture = (Get-Item test/pictures/a.jpg).FullName
           $run = Start-Process $portable -ArgumentList '--smoke', "`"$picture`"" -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "the portable file said $($run.ExitCode)" }
@@ -99,35 +108,50 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: |
-          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Recon Photos.exe' | Select-Object -First 1
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'RT Photos.exe' | Select-Object -First 1
           $dir = $app.DirectoryName
           # _?= keeps the uninstaller in its own folder, so that waiting for it waits for all of it
-          $un = Start-Process (Join-Path $dir 'Uninstall Recon Photos.exe') -ArgumentList '/S', "_?=$dir" -Wait -PassThru
+          $un = Start-Process (Join-Path $dir 'Uninstall RT Photos.exe') -ArgumentList '/S', "_?=$dir" -Wait -PassThru
           if ($un.ExitCode -ne 0) { throw "the uninstaller said $($un.ExitCode)" }
-          foreach ($link in (Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/Recon Photos.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Recon Photos.lnk')) {
+          foreach ($link in (Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/RT Photos.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RT Photos.lnk')) {
             if (Test-Path $link) { throw "the shortcut $link was left behind" }
           }
-          if (Test-Path (Join-Path $dir 'Recon Photos.exe')) { throw 'the app was left behind' }
+          if (Test-Path (Join-Path $dir 'RT Photos.exe')) { throw 'the app was left behind' }
+      # A hard gate: the published 0.1.0-alpha.1 installer, then the legacy installer over it (what it proves is in the script)
+      - name: An old install is updated in place, and both builds work side by side
+        shell: pwsh
+        timeout-minutes: 20
+        run: scripts/ci-upgrade-windows.ps1 -Version (node -p "require('./package.json').version")
 
   linux:
     name: Linux package and portable file
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the update test builds the previous version from its own commit
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run dist:linux
+      # The second build, for people who already have the old app installed: same package name and folder, new code (build/legacy.config.cjs)
+      - run: npm run dist:linux:legacy
       # Kept before any test of them, as for Windows. Unsigned; nothing here is published.
       - uses: actions/upload-artifact@v4
         with:
-          name: recon-photos-linux
+          name: rt-photos-linux
           path: |
             dist/*.deb
             dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rt-photos-linux-legacy
+          path: dist-legacy/*.deb
           if-no-files-found: error
           retention-days: 14
       # Installed the way a person installs it. The package sets up Electron's sandbox helper itself (build/linux-after-install.sh),
@@ -135,30 +159,36 @@ jobs:
       - name: The package installs, and the installed app works with the sandbox on
         timeout-minutes: 12
         run: |
-          sudo apt-get install -y ./dist/Recon-Photos-*-linux-amd64.deb
-          app="/opt/Recon-Photos"
-          test -x "$app/recon-photos" || { echo 'the app was not installed'; ls -la "$app"; exit 1; }
+          sudo apt-get install -y ./dist/RT-Photos-*-linux-amd64.deb
+          app="/opt/RT-Photos"
+          test -x "$app/rt-photos" || { echo 'the app was not installed'; ls -la "$app"; exit 1; }
           for f in LICENSE.txt THIRD_PARTY_NOTICES.md LICENSES.chromium.html LGPL-2.1.txt; do
             test -f "$app/$f" || { echo "$f was not installed"; exit 1; }
           done
           test "$(stat -c %a "$app/chrome-sandbox")" = 4755 || { echo 'the sandbox helper is not set up'; stat "$app/chrome-sandbox"; exit 1; }
           # Started plainly first, so that if it cannot start, what it says is in this log
-          xvfb-run -a "$app/recon-photos" --smoke "$PWD/test/pictures/a.jpg"
-          RPHOTOS_APP="$app/recon-photos" xvfb-run -a npm run test:app
+          xvfb-run -a "$app/rt-photos" --smoke "$PWD/test/pictures/a.jpg"
+          RPHOTOS_APP="$app/rt-photos" xvfb-run -a npm run test:app
       - name: The portable file opens a picture, sandbox on
         timeout-minutes: 5
         run: |
-          file=$(ls dist/Recon-Photos-*-linux-x86_64.AppImage dist/Recon-Photos-*-linux-x64.AppImage 2>/dev/null | head -1)
+          file=$(ls dist/RT-Photos-*-linux-x86_64.AppImage dist/RT-Photos-*-linux-x64.AppImage 2>/dev/null | head -1)
           test -n "$file" || { ls dist; exit 1; }
           chmod +x "$file"
           APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a "$file" --smoke "$PWD/test/pictures/a.jpg"
+      # A hard gate: the previous version, installed, then updated in place by the legacy package with apt (what it proves is in the script)
+      - name: An old install is updated in place, and both builds work side by side
+        timeout-minutes: 20
+        run: scripts/ci-upgrade-linux.sh "$(node -p "require('./package.json').version")" f1a8d87
 
   mac:
     name: macOS disk image
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the update test builds the previous version from its own commit
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -168,10 +198,20 @@ jobs:
       - run: npm run dist:mac
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # The second build, for people who already have the old app installed: same name and bundle id, new code (build/legacy.config.cjs)
+      - run: npm run dist:mac:legacy
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: recon-photos-mac
+          name: rt-photos-mac
           path: dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rt-photos-mac-legacy
+          path: dist-legacy/*.dmg
           if-no-files-found: error
           retention-days: 14
       # Opened and dragged to Applications the way a person does it, then used by the same tests as the source.
@@ -179,14 +219,20 @@ jobs:
         timeout-minutes: 12
         run: |
           arch=$(uname -m); case "$arch" in arm64) name=arm64;; *) name=x64;; esac
-          dmg=$(ls dist/Recon-Photos-*-mac-$name.dmg)
-          hdiutil attach "$dmg" -mountpoint /Volumes/ReconPhotos -nobrowse -quiet
-          cp -R "/Volumes/ReconPhotos/Recon Photos.app" /Applications/
-          hdiutil detach /Volumes/ReconPhotos -quiet
-          app="/Applications/Recon Photos.app"
+          dmg=$(ls dist/RT-Photos-*-mac-$name.dmg)
+          hdiutil attach "$dmg" -mountpoint /Volumes/RTPhotos -nobrowse -quiet
+          cp -R "/Volumes/RTPhotos/RT Photos.app" /Applications/
+          hdiutil detach /Volumes/RTPhotos -quiet
+          app="/Applications/RT Photos.app"
           codesign -dv "$app" 2>&1 | head -5 || true
           find "$app" -maxdepth 3 \( -name 'LICENSE*' -o -name 'THIRD_PARTY*' -o -name 'LGPL*' \) | sort
           for f in LICENSE.txt THIRD_PARTY_NOTICES.md LGPL-2.1.txt Resources/LICENSES.chromium.html Resources/LICENSE.electron.txt; do
             test -f "$app/Contents/$f" || { echo "$f was not installed"; exit 1; }
           done
-          RPHOTOS_APP="$app/Contents/MacOS/Recon Photos" npm run test:app
+          RPHOTOS_APP="$app/Contents/MacOS/RT Photos" npm run test:app
+      # A hard gate: the previous version, installed from its disk image, then replaced by the legacy app (what it proves is in the script)
+      - name: An old install is updated in place, and both builds work side by side
+        timeout-minutes: 25
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: scripts/ci-upgrade-mac.sh "$(node -p "require('./package.json').version")" f1a8d87

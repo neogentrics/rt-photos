@@ -292,9 +292,9 @@ function sniff(b) {
 
 /** Why this picture will not be opened, in plain words; null when it may be. */
 function refusal(info, limits = LIMITS) {
-  if (!info.format) return 'This doesn’t look like a picture. Its contents are not a kind Recon Photos knows, whatever its name says.';
-  if (info.format === 'svgz') return 'This is a compressed file, possibly a compressed SVG. Recon Photos can’t open those yet.';
-  if (!info.mime) return `This is a ${info.label} picture. Recon Photos can’t open that kind yet.`;
+  if (!info.format) return 'This doesn’t look like a picture. Its contents are not a kind RT Photos knows, whatever its name says.';
+  if (info.format === 'svgz') return 'This is a compressed file, possibly a compressed SVG. RT Photos can’t open those yet.';
+  if (!info.mime) return `This is a ${info.label} picture. RT Photos can’t open that kind yet.`;
   // AVIF, JPEG XL and HEIC without a readable size are left to the window, which checks the size before showing.
   if (info.measured && !(info.width > 0 && info.height > 0)) {
     if (!['avif', 'jxl', 'heic'].includes(info.format)) return `This ${info.label} file is damaged: its size can’t be read.`;

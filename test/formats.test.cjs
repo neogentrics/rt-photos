@@ -109,8 +109,8 @@ test('a TIFF’s way-up tag is reported, and the file’s pages are counted and 
 });
 
 test('kinds of TIFF that don’t open yet say what they are', async () => {
-  await assert.rejects(Tiff.decode(read('cmyk.tif'), {}), /CMYK colours, which Recon Photos can’t open yet/);
-  await assert.rejects(Tiff.decode(read('fax-group4.tif'), {}), /CCITT fax compression, which Recon Photos can’t open yet/);
+  await assert.rejects(Tiff.decode(read('cmyk.tif'), {}), /CMYK colours, which RT Photos can’t open yet/);
+  await assert.rejects(Tiff.decode(read('fax-group4.tif'), {}), /CCITT fax compression, which RT Photos can’t open yet/);
   await assert.rejects(Tiff.decode(read('bigtiff.tif'), {}), /BigTIFF/);
 });
 

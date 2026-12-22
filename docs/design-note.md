@@ -1,4 +1,4 @@
-# Recon Photos design note
+# RT Photos design note
 
 Written 7 December 2026. The v0.2 viewer is being built. Questions for the owner are in [decisions.md](decisions.md); versions are in [ROADMAP.md](../ROADMAP.md).
 

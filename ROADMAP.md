@@ -1,4 +1,4 @@
-# Recon Photos roadmap
+# RT Photos roadmap
 
 One safe picture viewer for Windows, macOS and Linux. This file is the master list of every version and feature. The online roadmap page is built from it (`node docs/roadmap-page/build.mjs`), so change this file first.
 
@@ -10,7 +10,6 @@ Goal: Measure before building. Nothing is released.
 
 - [~] Test which formats the app's own engine (Chromium) opens on Windows, macOS and Linux, JPEG XL included (the v0.2 formats open on all three in CI; the full probe has not run on macOS)
 - [~] Test HEIC through the computer's own HEVC decoder on all three systems (a tiled test file decodes in macOS CI; Windows: one bare frame on one PC; none in Windows or Linux CI)
-- [ ] Build the add-on decoders to WebAssembly and measure size and speed
 - [~] Prove the sandbox: a crashing or looping picture cannot take the app down or reach the network (CI, sandbox on, all three systems: looping stopped, a forced crash recovered, nothing sent; no real crashing picture tried yet)
 - [~] Collect test pictures we are allowed to keep, including broken and hostile ones (small ones of our own so far)
 
@@ -51,8 +50,8 @@ Goal: The first official release: opens everything on the list safely, on all th
 - [~] Linux and macOS builds (called untested until someone has run them)
 - [x] The standard Recon update card, with the update question on first start
 - [~] Help, keyboard shortcuts and screen-reader labels (shortcuts and file types are under Help, every button has a name; not yet tried with a real screen reader)
-- [~] Automated hostile-file testing of every decoder before release (the readers we wrote, QOI, TGA, PNM and TIFF, the HEIC reader, the header reader and the decoders inside Chromium: cut, scrambled and lying files, in unit tests in CI on all three systems and in the real window)
-- [ ] Third-party notices for every decoder
+- [x] Automated hostile-file testing of every decoder before release (the readers we wrote, QOI, TGA, PNM and TIFF, the HEIC reader, the header reader and the decoders inside Chromium: cut, scrambled and lying files, in unit tests in CI on all three systems and in the real window; the computer's own HEVC decoder is not ours to test)
+- [x] Third-party notices for every decoder (the ones we wrote, and each decoder inside Chromium for our picture types, named with its licence read from Electron's own licence file; a test fails if one goes missing or a licence file loses one)
 
 - [x] recon-theme v0.6.0: Neon Glow, Matte, Retro CRT, Holographic and Carbon, and the approved icons
 - [x] A `.sha256` beside the Windows portable file; a portable copy knows it is one and doesn't update itself
@@ -62,6 +61,9 @@ Status: planned
 Goal: Make it nicer for every day, and show what modern phones actually save.
 
 - [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
+- [ ] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
+- [ ] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0)
+- [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)
 - [ ] Thumbnail strip for the open folder (moved from v1.0)
 - [ ] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
@@ -198,9 +200,15 @@ Goal: A big build: everything in one app.
 - [ ] Share the decoders with ReconOS Photos and other Recon apps
 - [ ] Use the shared spelling and language module for tags
 - [ ] Open pictures inside ZIP and comic archives
-- [ ] "Open in Recon Photos" from the other Recon apps, shown only when Photos is installed (after Photos is at 1.0; a plan only, nothing is built until the owner says)
+- [ ] "Open in RT Photos" from the other Recon apps, shown only when Photos is installed (after Photos is at 1.0; a plan only, nothing is built until the owner says)
 - [ ] Link all the installed Recon apps on first launch, asking once (after 1.0; shared code in recon-core; a plan only)
 - [ ] Leave the small "installed" file the other Recon apps look for (comes with the two items above)
+- [ ] Phase the old `Recon Photos` install folder out through an update. A later release, tested on its own, and not part of 1.0: until then an old install keeps its folder, its app id and its shortcuts, and updates in place (decided by the owner, 19 December). Proposed design:
+  - The old-id build, once it is running the update, works out the new place (the RT Photos folder and app id) and only offers the move when nothing is open (the person says yes; nothing happens silently).
+  - Move while closed: a small helper copies the app files to the new folder, writes the new install's registry entries and uninstaller, and only when every file is checked (size and hash) does it switch the shortcuts (Start menu, desktop, and a pinned taskbar shortcut where Windows lets us) and the "Open with" entries to the new place.
+  - The old folder is renamed, not deleted, until the new copy has started once and said it is well; then the old entry is removed from Apps and the old folder deleted. If anything fails at any step, the old install is put back exactly as it was (the rename is undone, the shortcuts are re-pointed at the old exe) and the person is told in one line.
+  - Settings are copied, never moved, as they already are on first start of RT Photos (`src/main/migrate.js`).
+  - Tests, each on a clean Windows machine: a real old install (the published 0.1.0 installers) updated; an update interrupted at every step (kill the helper after each stage); a locked file; no disk space; shortcuts and Open-with checked before and after; and the side-by-side case where both are installed. macOS and Linux follow the same plan with the app folder and the package name.
 
 ## Not planned
 - Cloud storage, accounts, ads or telemetry
@@ -236,3 +244,4 @@ Goal: A big build: everything in one app.
 - 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
 - 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
 - 2026-12-16: Owner asked for a metadata editor and scrubber in the apps that edit files; added to v1.5 (recorded only, bugs come first).
+- 2026-12-18: Renamed the app to RT Photos, joining RT Calculator and RT Media Player in the RT Essentials family (owner's decision). New product name, install folder, app id and settings folder, so it installs fresh and an old Recon Photos 0.1.0 alpha has to be uninstalled by hand (said on the installer's first page and in the release notes). Repository is now `neogentrics/rt-photos`. recon-core and recon-theme keep their names. Goes out as 0.2.0-alpha.1. On 19 December the owner changed the plan (and a second build, keeping the old id and names, updates an old install in place; each release carries both): nobody is asked to uninstall; an existing Recon Photos install keeps its folder, app id and shortcuts and updates in place, a fresh install uses the RT Photos folder and app id, and both work side by side. Settings are copied to the new folder on first start, never moved. Phasing the old folder out is a separate later item.

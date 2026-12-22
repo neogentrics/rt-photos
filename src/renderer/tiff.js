@@ -18,7 +18,7 @@
   // The most a compressed block can grow, so that a few bytes cannot claim a whole picture.
   const GROWTH = { 1: 1, 32773: 65, 5: 3000, 8: 1100, 32946: 1100 };
 
-  const unsupported = (what) => new PictureError(`This TIFF uses ${what}, which Recon Photos can’t open yet.`);
+  const unsupported = (what) => new PictureError(`This TIFF uses ${what}, which RT Photos can’t open yet.`);
 
   /** The file's header, and the places where each of its pages' field lists start. */
   function open(b) {
@@ -105,7 +105,7 @@
 
   /** LZW as TIFF 6.0 has it: codes of 9 to 12 bits, high bit first, switching to wider codes one code early. */
   function lzw(src, size) {
-    need(!(src.length > 1 && src[0] === 0 && (src[1] & 1)), 'This TIFF uses the old form of LZW, which Recon Photos can’t open.');
+    need(!(src.length > 1 && src[0] === 0 && (src[1] & 1)), 'This TIFF uses the old form of LZW, which RT Photos can’t open.');
     const out = new Uint8Array(size + 4100);               // room for the last string, which may run past the end
     const prefix = new Uint16Array(4096);
     const suffix = new Uint8Array(4096);

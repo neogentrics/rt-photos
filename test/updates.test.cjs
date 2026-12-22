@@ -33,3 +33,24 @@ test('a portable copy is known by what its wrapper sets', () => {
   assert.ok(!isPortable({}, 'linux'));
   assert.ok(!isPortable({ PORTABLE_EXECUTABLE_DIR: '/x' }, 'darwin'));
 });
+
+test('a feed that has moved (a renamed repository answers with a redirect) is followed, to GitHub or the same place only', async () => {
+  const http = require('node:http');
+  const { getJson, mayFollow } = require('../src/main/updates');
+  const server = http.createServer((req, res) => {
+    if (req.url === '/old') { res.writeHead(301, { Location: '/new' }); res.end(); }
+    else if (req.url === '/away') { res.writeHead(301, { Location: 'http://example.com/x' }); res.end(); }
+    else if (req.url === '/loop') { res.writeHead(301, { Location: '/loop' }); res.end(); }
+    else { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('[{"tag_name":"v9.0.0"}]'); }
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    assert.deepStrictEqual(await getJson(`${base}/old`), [{ tag_name: 'v9.0.0' }]);
+    await assert.rejects(getJson(`${base}/away`), /redirect elsewhere/);
+    await assert.rejects(getJson(`${base}/loop`));
+  } finally { server.close(); }
+  assert.ok(mayFollow('https://api.github.com/repos/a/b/releases', 'https://api.github.com/repositories/1/releases'));
+  assert.ok(!mayFollow('https://api.github.com/x', 'https://example.com/x'));
+  assert.ok(!mayFollow('https://api.github.com/x', 'http://api.github.com/x'));
+});

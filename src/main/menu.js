@@ -5,10 +5,10 @@
 /** `send(command)` tells the page; `about()` shows the About box. */
 function menuTemplate({ send, about, version, mac = false }) {
   const item = (id, label, accelerator) => ({ id, label, ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => send(id) });
-  const aboutItem = { id: 'about', label: `About Recon Photos ${version}`, click: about };
+  const aboutItem = { id: 'about', label: `About RT Photos ${version}`, click: about };
   const line = { type: 'separator' };
   return [
-    ...(mac ? [{ label: 'Recon Photos', submenu: [aboutItem, line, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, line, { role: 'quit' }] }] : []),
+    ...(mac ? [{ label: 'RT Photos', submenu: [aboutItem, line, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, line, { role: 'quit' }] }] : []),
     { label: '&File', submenu: [item('open', 'Open…', 'CmdOrCtrl+O'), line, mac ? { role: 'close' } : { role: 'quit', label: 'Exit' }] },
     {
       label: '&View',

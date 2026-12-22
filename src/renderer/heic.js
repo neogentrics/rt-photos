@@ -1,5 +1,5 @@
 'use strict';
-// Puts a HEIC picture together using the computer's own HEVC decoder (WebCodecs). Recon Photos carries no decoder: where
+// Puts a HEIC picture together using the computer's own HEVC decoder (WebCodecs). RT Photos carries no decoder: where
 // the computer offers none, the picture is not opened and the message says so. The result is a canvas, or an <img> when
 // the file has its own colour profile that the engine must apply.
 (function () {
@@ -9,7 +9,7 @@
     linux: 'It needs a graphics chip and driver that offer HEVC decoding through VA-API.',
   };
 
-  const noDecoder = (platform, codec) => new Heif.HeifError(`This is a HEIC picture. Opening it needs an HEVC decoder, and this computer offers Recon Photos none. Recon Photos doesn’t include one. ${HOW[platform] || HOW.linux} (Kind needed: ${codec})`);
+  const noDecoder = (platform, codec) => new Heif.HeifError(`This is a HEIC picture. Opening it needs an HEVC decoder, and this computer offers RT Photos none. RT Photos doesn’t include one. ${HOW[platform] || HOW.linux} (Kind needed: ${codec})`);
 
   const config = (tile) => ({ codec: tile.codec, description: tile.description });
 

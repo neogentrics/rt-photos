@@ -78,7 +78,7 @@
   function readMeta(b) {
     const top = boxes(b, 0, b.length);
     const meta = child(top, 'meta');
-    need(meta, 'This HEIC file holds no still picture Recon Photos can read.');
+    need(meta, 'This HEIC file holds no still picture RT Photos can read.');
     const inside = boxes(b, meta.start + 4, meta.end);
     const [pitm, iloc, iinf, iref, iprp, idat] = ['pitm', 'iloc', 'iinf', 'iref', 'iprp', 'idat'].map((t) => child(inside, t));
     need(pitm && iloc && iinf && iprp);
@@ -200,7 +200,7 @@
       ids = file.references.get(file.primary) || [];
       need(rows * columns <= MAX_TILES && ids.length === rows * columns);
     } else {
-      need(type === 'hvc1', 'This HEIC file holds its picture in a form Recon Photos can’t read yet.');
+      need(type === 'hvc1', 'This HEIC file holds its picture in a form RT Photos can’t read yet.');
     }
     need(size && size.width > 0 && size.height > 0);
     const tooBig = () => `This picture says it is ${size.width} × ${size.height} pixels, which is over the safety limit.`;
@@ -208,7 +208,7 @@
 
     let tile = null;
     const tiles = ids.map((id) => {
-      need(file.types.get(id) === 'hvc1', 'This HEIC file holds its picture in a form Recon Photos can’t read yet.');
+      need(file.types.get(id) === 'hvc1', 'This HEIC file holds its picture in a form RT Photos can’t read yet.');
       const config = find(file.of(id), 'hvcC');
       const one = find(file.of(id), 'ispe');
       need(config && one && one.width > 0 && one.height > 0);

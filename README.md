@@ -1,19 +1,22 @@
-# Recon Photos
+# RT Photos
 
 One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Works offline, no telemetry; it checks for new versions only if you say it may.
 
-**Status: alpha.** Downloads for Windows, Linux and macOS are on the [releases page](https://github.com/neogentrics/ReconPhotos/releases). Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
+**Status: alpha.** Downloads for Windows, Linux and macOS are on the [releases page](https://github.com/neogentrics/rt-photos/releases). Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
+
+RT Photos is part of the RT Essentials family, with RT Calculator and RT Media Player.
 
 To run it: `npm ci`, then `npm start`. Tests: `npm test`, and `npm run test:app` (needs a display). The Windows files: `npm run dist:win`.
 
 ## Screenshots
 
-Taken on Linux, with pictures drawn for this page.
+Taken on Linux from the real app (`node scripts/make-screenshots.cjs`), with pictures drawn for this page.
 
 | | |
 |---|---|
 | ![A picture open in the Night theme](docs/screenshots/viewer-dark.png) | ![A picture open in the Paper theme](docs/screenshots/viewer-light.png) |
 | ![The message for a kind it cannot open yet](docs/screenshots/cannot-open.png) | ![The Crystal look in the Blue theme, with orange buttons](docs/screenshots/crystal-blue.png) |
+| ![The theme and look pop-up: the looks, then every theme in one plain list](docs/screenshots/theme-picker.png) | |
 
 - [Roadmap](ROADMAP.md): every version and feature
 - [Design note](docs/design-note.md): how it works, formats, licences, safety

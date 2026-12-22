@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in Recon Photos!
+Thanks for your interest in RT Photos!
 
 This is **proprietary software** (see [LICENSE](LICENSE)). The source is public so it can be read, but **code contributions are by invitation only**. Please don't open pull requests or fork it unless you've been asked to. Knowing who builds on the code is how we keep unwanted or harmful changes out.
 

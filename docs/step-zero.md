@@ -4,7 +4,7 @@ Run with `npm run step-zero`.
 
 ## HEIC, GitHub CI, 8 December 2026
 
-[Run 48000090737](https://github.com/neogentrics/ReconPhotos/actions/runs/48000090737). The picture is our own: a 480 × 400 HEIC made of four HEVC tiles.
+[Run 48000090737](https://github.com/neogentrics/rt-photos/actions/runs/48000090737). The picture is our own: a 480 × 400 HEIC made of four HEVC tiles.
 
 | Where | The computer's own decoder |
 |---|---|
@@ -16,7 +16,7 @@ Tile placing, cropping, turning and colour profiles are checked on every system 
 
 ## The app with the sandbox on, GitHub CI, 7 December 2026
 
-[Run 47994752308](https://github.com/neogentrics/ReconPhotos/actions/runs/47994752308). All 14 app tests passed in each row, with no `--no-sandbox`.
+[Run 47994752308](https://github.com/neogentrics/rt-photos/actions/runs/47994752308). All 14 app tests passed in each row, with no `--no-sandbox`.
 
 | Where | What the sandbox test saw for the viewing process |
 |---|---|

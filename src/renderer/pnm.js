@@ -49,7 +49,7 @@
       const { fields, data: d } = pam(b);
       width = Number(fields.WIDTH); height = Number(fields.HEIGHT); maxval = Number(fields.MAXVAL); channels = Number(fields.DEPTH); data = d;
       const tuple = { BLACKANDWHITE: [1, -1], GRAYSCALE: [1, -1], GRAYSCALE_ALPHA: [2, 1], BLACKANDWHITE_ALPHA: [2, 1], RGB: [3, -1], RGB_ALPHA: [4, 3] }[fields.TUPLTYPE];
-      need(tuple, `This PAM file holds “${String(fields.TUPLTYPE).slice(0, 30)}”, which Recon Photos can’t show.`);
+      need(tuple, `This PAM file holds “${String(fields.TUPLTYPE).slice(0, 30)}”, which RT Photos can’t show.`);
       need(channels === tuple[0], DAMAGED);
       alphaAt = tuple[1];
     } else {
