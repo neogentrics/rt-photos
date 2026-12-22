@@ -207,7 +207,7 @@ test('a large picture is shrunk to fit; a file over the size limit says so', asy
 test('the shared themes, light and dark, are picked and remembered', async (t) => {
   const { app, page } = await launch(t);
   const look = () => page.evaluate(() => [document.documentElement.dataset.tone, getComputedStyle(document.body).backgroundColor]);
-  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-key="theme"] [data-value="${theme}"]`); };
+  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-sec="colours"] [data-value="${theme}"]`); };
   await choose('light');
   const light = await look();
   await choose('dark');
@@ -217,6 +217,26 @@ test('the shared themes, light and dark, are picked and remembered', async (t) =
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
   await page.waitForTimeout(200);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
+});
+
+test('a typeface is picked from the picker and remembered, and a font file the person adds is kept on this computer', async (t) => {
+  const { app, page } = await launch(t);
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  await page.click('#theme-button');
+  await page.click('#theme-menu [data-sec="fonts"] [data-value="lexend"]');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.font), 'lexend');
+  // the bundled files load from the app itself (the page's security policy allows no other place)
+  assert.ok(await page.evaluate(async () => (await document.fonts.load('16px Lexend')).length > 0), 'Lexend did not load');
+  // a font the person adds goes in through the picker's own file chooser and is kept in the app's data folder
+  const mine = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-font-')), 'My Test Face.woff2');
+  fs.copyFileSync(path.join(ROOT, 'src', 'renderer', 'shared', 'theme', 'fonts', 'lexend', 'lexend-latin-wght-normal.woff2'), mine);
+  await page.setInputFiles('#theme-menu .rt-file', mine);
+  await page.waitForFunction(() => document.documentElement.dataset.font === 'user');
+  await page.waitForTimeout(300);
+  const kept = fs.existsSync(path.join(user, 'fonts')) ? fs.readdirSync(path.join(user, 'fonts')) : [];
+  assert.ok(kept.some((f) => /woff2$/i.test(f)), `the added font is not in the data folder: ${kept}`);
+  const saved = JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
+  assert.match(saved.font, /^user:/);
 });
 
 // Owner finding, 12 December: a look has to change every surface, not only the toolbar. Each surface of this app, in each theme,
@@ -237,7 +257,7 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('types').show(); });
   const surfaces = {
     'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
-    'file types dialog': '#types', 'theme pop-up': '#theme-menu', 'theme list': '#theme-menu .seg-themes', 'chosen theme': '#theme-menu .seg-themes button.active',
+    'file types dialog': '#types', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
   };
   const read = (theme, look) => page.evaluate(([th, l, sels]) => {
     const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
@@ -266,8 +286,7 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   assert.deepStrictEqual(unchanged, [], 'surfaces a look left as Solid has them');
   await transparency('reduce');
   const [night] = list.themes.filter((x) => x.id === 'dark');
-  // The chosen theme is a button: it keeps its sheen, which is not see-through
-  const panes = async (look) => { const got = await read(night, look); delete got['chosen theme']; return got; };
+  const panes = (look) => read(night, look);
   assert.deepStrictEqual(await panes('glass'), await panes('solid'), 'with less see-through asked for, the panes stay as Solid has them');
 });
 
@@ -380,7 +399,7 @@ test('the first start brings the old settings across and leaves the old folder e
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')), { theme: 'light', look: 'crystal' });
   // a change made in the new app stays in the new folder
   await page.click('#theme-button');
-  await page.click('#theme-menu [data-key="theme"] [data-value="dark"]');
+  await page.click('#theme-menu [data-sec="colours"] [data-value="dark"]');
   await page.waitForTimeout(300);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
   assert.deepStrictEqual(fs.readFileSync(path.join(old, 'settings.json')), before);
@@ -725,41 +744,41 @@ test('turning to a page that never finishes is stopped by the time limit, and th
   assert.match(stopped.message, /took more than 1 second to show, so it was stopped/);
 });
 
-// ---- New versions. A server on this computer stands in for GitHub, and counts what it is asked.
-async function feed(t, releases) {
-  const asked = [];
-  const server = require('node:http').createServer((req, res) => { asked.push(req.url); res.end(JSON.stringify(releases)); });
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  t.after(() => server.close());
-  return { asked, env: { RPHOTOS_UPDATE_FEED: `http://127.0.0.1:${server.address().port}/releases` } };
-}
+// ---- New versions. The updater itself is tested in recon-core and test/updates.test.cjs; here a made-up answer stands in for it
+// (an unpackaged app listens to RPHOTOS_TEST_UPDATE, only after the person has said yes).
+const NEWER = { RPHOTOS_TEST_UPDATE: JSON.stringify({ state: 'available', version: '99.0.0' }) };
 
-test('nothing is checked before the person answers, and after No nothing is checked either', async (t) => {
-  const { asked, env } = await feed(t, [{ tag_name: 'v99.0.0' }]);
-  const { page } = await launch(t, path.join(folder, 'a.jpg'), env);
+test('nothing is shown before the person answers, and after No nothing is shown either', async (t) => {
+  const { page } = await launch(t, path.join(folder, 'a.jpg'), NEWER);
   await page.waitForSelector('#ask-updates', { state: 'visible' });
   await page.waitForTimeout(1500);
-  assert.deepStrictEqual(asked, []);
+  assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
   await page.click('#ask-no');
   await page.waitForTimeout(1500);
-  assert.deepStrictEqual(asked, []);
   assert.strictEqual(await page.isVisible('#ask-updates'), false);
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
 });
 
-test('after Yes, a newer version is shown on the update card, and Later puts it away', async (t) => {
-  const { asked, env } = await feed(t, [{ tag_name: 'v99.0.0' }]);
-  const { app, page } = await launch(t, path.join(folder, 'a.jpg'), env);
+test('after Yes, a newer version is shown on the update card, and Later puts it away', { skip: BUILT ? 'an installed app never listens to a made-up answer' : false }, async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'), NEWER);
   await app.evaluate(({ shell }) => { global.__opened = []; shell.openExternal = async (url) => { global.__opened.push(url); }; });
   await page.click('#ask-yes');
   await page.waitForSelector('.rt-update-notice', { state: 'visible' });
-  assert.strictEqual(asked.length, 1);
   assert.match(await page.textContent('.rt-update-notice'), /Version 99\.0\.0 is available/);
   await page.click('.rt-update-primary');
   await page.waitForTimeout(300);
   assert.deepStrictEqual(await app.evaluate(() => global.__opened), ['https://github.com/neogentrics/rt-photos/releases']);
   await page.click('.rt-update-later');
   assert.strictEqual(await page.isVisible('.rt-update-notice'), false);
+});
+
+test('a downloaded update shows Restart to update, which asks the app to restart', { skip: BUILT ? 'an installed app never listens to a made-up answer' : false }, async (t) => {
+  const ready = { RPHOTOS_TEST_UPDATE: JSON.stringify({ state: 'ready', version: '99.0.0' }) };
+  const { page } = await launch(t, path.join(folder, 'a.jpg'), ready);
+  await page.click('#ask-yes');
+  await page.waitForSelector('.rt-update-notice', { state: 'visible' });
+  assert.match(await page.textContent('.rt-update-notice'), /Restart to update/);
+  assert.strictEqual(await page.evaluate(() => typeof window.photos.restartForUpdate), 'function');
 });
 
 test('Help has the keyboard shortcuts, and every button has a name', async (t) => {

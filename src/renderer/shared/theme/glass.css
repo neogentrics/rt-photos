@@ -106,7 +106,7 @@
 
     &:where([data-app="story-tracker"]) .sheet,
     .page {
-      background: color-mix(in srgb, var(--page) 86%, transparent);
+      background: color-mix(in srgb, var(--page) 93%, transparent);
       backdrop-filter: blur(26px) saturate(1.4);
       box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 30%, transparent), 0 16px 48px -12px rgba(0, 0, 0, .35);
     }

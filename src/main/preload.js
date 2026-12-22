@@ -4,6 +4,14 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const on = (channel) => (listener) => ipcRenderer.on(channel, (event, value) => listener(value));
 
 // All the page can ask for. It never names a path: a dropped file is turned into one here, from the file object itself.
+// The fonts a person adds (recon-theme, section 8): the page asks, the main process keeps them in its own folder and checks every file again.
+contextBridge.exposeInMainWorld('reconFonts', {
+  list: () => ipcRenderer.invoke('fonts:list'),
+  read: (id) => ipcRenderer.invoke('fonts:read', id),
+  write: (meta, bytes) => ipcRenderer.invoke('fonts:write', meta, bytes),
+  remove: (id) => ipcRenderer.invoke('fonts:remove', id),
+});
+
 contextBridge.exposeInMainWorld('photos', {
   ready: () => ipcRenderer.invoke('ready'),
   open: () => ipcRenderer.invoke('open-dialog'),
@@ -14,6 +22,7 @@ contextBridge.exposeInMainWorld('photos', {
   fullScreen: (on_) => ipcRenderer.invoke('full-screen', on_),
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   updatesChoice: (yes) => ipcRenderer.invoke('updates-choice', yes),
+  restartForUpdate: () => ipcRenderer.invoke('update-restart'),
   openReleases: () => ipcRenderer.invoke('open-releases'),
   onUpdate: on('update'),
   onPicture: on('picture'),

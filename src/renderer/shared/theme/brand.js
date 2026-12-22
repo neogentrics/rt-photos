@@ -144,8 +144,9 @@ export function appCss(brand = {}) {
 
 /** Font suggestions; any installed font name can be typed instead. */
 export const FONT_CHOICES = {
-  body: ['Segoe UI', 'Calibri', 'Aptos', 'Georgia', 'Cambria', 'Charter', 'Garamond', 'Helvetica Neue', 'Arial', 'Verdana', 'Inter', 'Source Serif Pro'],
-  heading: ['Segoe UI Semibold', 'Montserrat', 'Georgia', 'Cambria', 'Bahnschrift', 'Helvetica Neue', 'Arial', 'Inter', 'Playfair Display'],
+  // Inter, Lexend, Atkinson Hyperlegible Next, OpenDyslexic and Literata come with the theme from v0.7.0 (fonts.css), so naming them works on any computer.
+  body: ['Segoe UI', 'Calibri', 'Aptos', 'Georgia', 'Cambria', 'Charter', 'Garamond', 'Helvetica Neue', 'Arial', 'Verdana', 'Inter', 'Lexend', 'Atkinson Hyperlegible Next', 'OpenDyslexic', 'Literata', 'Source Serif Pro'],
+  heading: ['Segoe UI Semibold', 'Montserrat', 'Georgia', 'Cambria', 'Bahnschrift', 'Helvetica Neue', 'Arial', 'Inter', 'Lexend', 'Atkinson Hyperlegible Next', 'Literata', 'Playfair Display'],
   code: ['Cascadia Code', 'Consolas', 'JetBrains Mono', 'Fira Code', 'SF Mono', 'Menlo', 'Courier New'],
 };
 

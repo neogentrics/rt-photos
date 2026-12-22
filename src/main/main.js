@@ -1,7 +1,7 @@
 'use strict';
 // RT Photos: the window, reading the files, and the guard over the viewing process. The rules kept here:
 //  - nothing from the window reaches the network (every request but the app's own local files is cancelled, and no name
-//    resolves); the one thing that goes online is the update check in updates.js, and only after the person said yes;
+//    resolves); the one thing that goes online is the updater (update-feed.js), and only after the person said yes;
 //  - the page has no Node, is never given a path, and cannot name one: it opens by the Open button, by a file the person
 //    dropped on it, or by stepping to a neighbour;
 //  - a picture that hangs or swells the viewing process ends that process, not the app.
@@ -11,14 +11,17 @@ const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
 const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
 const { menuTemplate } = require('./menu');
-const updates = require('./updates');
+const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/updater');
+const feed = require('./update-feed');
 const migrate = require('./migrate');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
+const { pathToFileURL } = require('node:url');
 const SMOKE = process.argv.includes('--smoke');
 
-app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+// Nothing resolves, except the few GitHub hosts the updater reaches after the person said yes (update-feed.js).
+app.commandLine.appendSwitch('host-resolver-rules', `MAP * ~NOTFOUND, ${feed.HOSTS.map((h) => `EXCLUDE ${h}`).join(', ')}`);
 
 // Tests may make a limit stricter, never looser.
 const limits = { ...LIMITS };
@@ -47,22 +50,37 @@ function writeSettings(settings) {
   fs.writeFileSync(settingsFile(), JSON.stringify(settings));
 }
 function saveSettings(settings) {
-  writeSettings({ ...readSettings(), theme: String(settings?.theme).slice(0, 40), look: String(settings?.look).slice(0, 20) });
+  writeSettings({
+    ...readSettings(),
+    theme: String(settings?.theme).slice(0, 40),
+    look: String(settings?.look).slice(0, 20),
+    crystal: settings?.crystal === true,
+    font: String(settings?.font || 'theme').slice(0, 160),    // 'theme', a family's id, or user:<file name>
+  });
 }
 
 let checked = false;          // once per start, unless the person asks from the Help menu
+const updater = new Updater((status) => win?.webContents.send('update', status), {
+  owner: feed.OWNER,
+  repo: feed.REPO,
+  userAgent: 'RTPhotos',
+  disableEnv: ['RPHOTOS_DISABLE_UPDATES'],
+  configure: feed.configure(require('../../package.json').updateChannel),
+});
 async function checkForUpdates(asked) {
   if (!asked && (checked || SMOKE || readSettings().updates !== 'yes')) return;
   checked = true;
-  const say = (message) => asked && win && dialog.showMessageBox(win, { type: 'info', title: 'Check for Updates', message });
-  try {
-    const version = await updates.check(app.getVersion());
-    if (!win) return;
-    if (version) win.webContents.send('update', { state: 'available', version });
-    else say(`RT Photos ${app.getVersion()} is the newest version.`);
-  } catch {
-    say('RT Photos couldn’t reach GitHub to check. Try again later.');
+  // A test may stand in for GitHub with a made-up answer; only an unpackaged app (never an installed one) listens.
+  if (!asked && !app.isPackaged && process.env.RPHOTOS_TEST_UPDATE) {
+    try { win?.webContents.send('update', JSON.parse(process.env.RPHOTOS_TEST_UPDATE)); } catch { /* a bad test value shows nothing */ }
+    return;
   }
+  if (!asked) { updater.start(); return; }        // the first look after 8 seconds, then every 6 hours; nothing when not installed
+  const say = (message) => win && dialog.showMessageBox(win, { type: 'info', title: 'Check for Updates', message });
+  const status = await updater.check({ silent: false });
+  if (status.state === 'current') say(`RT Photos ${app.getVersion()} is the newest version.`);
+  else if (status.state === 'error') say('RT Photos couldn’t reach GitHub to check. Try again later.');
+  else if (status.state === 'downloading') say(`Version ${status.version} is downloading. When it is ready, the card at the bottom of the window offers Restart to update.`);
 }
 
 function stopGuard() {
@@ -204,7 +222,7 @@ function start() {
   migrate.copyOldSettings(oldData(), app.getPath('userData'));
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     // file:/// only: a file address with a server name would go out to that server.
-    done({ cancel: !/^(file:\/\/\/(?!\/)|blob:|data:|devtools:)/i.test(details.url) });
+    done({ cancel: !(/^(file:\/\/\/(?!\/)|blob:|data:|devtools:)/i.test(details.url) || feed.mayFetch(details)) });
   });
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
@@ -215,7 +233,7 @@ function start() {
       type: 'info',
       title: 'About RT Photos',
       message: `RT Photos ${version}`,
-      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${updates.isPortable(process.env, process.platform) ? '\n\nThis is the portable copy. It doesn’t update itself: new versions are on the releases page.' : ''}`,
+      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
     }),
     version,
     mac: process.platform === 'darwin',
@@ -223,7 +241,8 @@ function start() {
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { themes: JSON.parse(fs.readFileSync(path.join(SHARED, 'themes.json'), 'utf8')), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
+    const lists = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
+    const state = { themes: lists('themes'), looks: lists('looks'), fonts: lists('fonts'), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -237,6 +256,15 @@ function start() {
     });
     return state;
   });
+  // The fonts a person adds: plain files in one folder of this app's own data folder, checked again here, never uploaded.
+  // The four handlers and createFolderStorage are the theme's (theme/README.md, section 8); the page is not trusted to have checked.
+  const fonts = import(pathToFileURL(path.join(SHARED, 'fonts-folder.mjs')).href)
+    .then((m) => m.createFolderStorage(path.join(app.getPath('userData'), 'fonts')));
+  ipcMain.handle('fonts:list', async () => (await fonts).list());
+  ipcMain.handle('fonts:read', async (event, id) => (await fonts).read(id));
+  ipcMain.handle('fonts:write', async (event, meta, bytes) => (await fonts).write(meta, new Uint8Array(bytes)));
+  ipcMain.handle('fonts:remove', async (event, id) => (await fonts).remove(id));
+
   ipcMain.handle('open-dialog', () => choose());
   ipcMain.handle('open-dropped', (event, file) => (typeof file === 'string' && file ? open(file) : null));
   ipcMain.handle('step', (event, by) => {
@@ -254,7 +282,9 @@ function start() {
     return checkForUpdates(false);
   });
   // Always this one page: the window cannot name an address.
-  ipcMain.handle('open-releases', () => shell.openExternal(updates.RELEASES_PAGE));
+  ipcMain.handle('open-releases', () => shell.openExternal(feed.RELEASES_PAGE));
+  // Restart to update: the updater quits the app first, then runs the installer it already downloaded and checked.
+  ipcMain.handle('update-restart', () => updater.installNow());
 
   createWindow();
 }

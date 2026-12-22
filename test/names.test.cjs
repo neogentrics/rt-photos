@@ -14,7 +14,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const OLD = /Recon[ -]?Photos|recon[-_]?photos|ReconPhotos|recontowers\.photos/i;
-const ALLOWED = [/^build\/legacy\.config\.cjs$/, /^build\/linux-after-install-legacy\.sh$/, /^test\/legacy-config\.test\.cjs$/, /^scripts\/ci-(upgrade-\w+\.(ps1|sh)|check-settings\.cjs)$/, /^docs\/releases\/v0\.2\.0-alpha\.1\.md$/, /^src\/main\/migrate\.js$/, /^test\/migrate\.test\.cjs$/, /^docs\/releases\/v0\.1\.0-alpha\.\d+\.md$/, /^docs\/decisions\.md$/, /^test\/names\.test\.cjs$/];
+const ALLOWED = [/^build\/legacy\.config\.cjs$/, /^build\/linux-after-install-legacy\.sh$/, /^test\/legacy-config\.test\.cjs$/, /^scripts\/ci-(upgrade-\w+\.(ps1|sh)|check-settings\.cjs)$/, /^docs\/releases\/v0\.2\.0-alpha\.\d+\.md$/, /^src\/main\/migrate\.js$/, /^test\/migrate\.test\.cjs$/, /^docs\/releases\/v0\.1\.0-alpha\.\d+\.md$/, /^docs\/decisions\.md$/, /^test\/names\.test\.cjs$/];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist']);
 const TEXT = /\.(js|cjs|mjs|json|html|css|md|svg|yml|yaml|nsh|sh|py|txt)$|^LICENSE$/;
 
@@ -56,7 +56,8 @@ test('the new names are the ones the build uses', () => {
 });
 
 test('the update check and the About screen name the new repository and product', () => {
-  const updates = fs.readFileSync(path.join(ROOT, 'src', 'main', 'updates.js'), 'utf8');
-  assert.match(updates, /github\.com\/neogentrics\/rt-photos\/releases/);
-  assert.match(updates, /api\.github\.com\/repos\/neogentrics\/rt-photos\/releases/);
+  const feed = fs.readFileSync(path.join(ROOT, 'src', 'main', 'update-feed.js'), 'utf8');
+  assert.match(feed, /const OWNER = 'neogentrics'/);
+  assert.match(feed, /const REPO = 'rt-photos'/);
+  assert.match(feed, /github\.com\/\$\{OWNER\}\/\$\{REPO\}\/releases/);
 });
