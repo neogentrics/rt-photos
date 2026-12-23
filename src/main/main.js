@@ -50,6 +50,69 @@ function writeSettings(settings) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
   fs.writeFileSync(settingsFile(), JSON.stringify(settings));
 }
+const themeList = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
+
+// The recent pictures: full paths, kept only in this computer's settings file and never handed to the page, which gets
+// the names and asks for one by its place in the list. Turned off, the list is emptied and nothing is added.
+const MAX_RECENT = 10;
+const keepsRecent = () => readSettings().keepRecent !== false;
+function recentFiles() {
+  const { recent } = readSettings();
+  return keepsRecent() && Array.isArray(recent) ? recent.filter((f) => typeof f === 'string' && f).slice(0, MAX_RECENT) : [];
+}
+const recentState = () => ({ keep: keepsRecent(), items: recentFiles().map((f) => ({ name: path.basename(f), folder: path.basename(path.dirname(f)) })) });
+function recentChanged() {
+  buildMenu();
+  win?.webContents.send('recent', recentState());
+}
+function setRecent(recent, keep = keepsRecent()) {
+  writeSettings({ ...readSettings(), keepRecent: keep, recent });
+  recentChanged();
+}
+function remember(file) {
+  if (SMOKE || !keepsRecent()) return;
+  try { if (!fs.statSync(file).isFile()) return; } catch { return; }
+  setRecent([file, ...recentFiles().filter((f) => f !== file)].slice(0, MAX_RECENT));
+}
+const openRecent = (i) => { const file = recentFiles()[i]; return file ? open(file) : null; };
+const clearRecent = () => setRecent([]);
+const keepRecent = (on) => setRecent(on ? recentFiles() : [], on === true);
+
+function closePicture() {
+  if (list.index < 0) return;
+  turn += 1;       // a file still being read is dropped
+  stopGuard();
+  list = { files: [], index: -1 };
+  lost = null;
+  win.setTitle('RT Photos');
+  win.webContents.send('closed');
+  buildMenu();
+}
+
+function buildMenu() {
+  const version = app.getVersion();
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
+    send: (command) => (command === 'check-updates' ? checkForUpdates(true) : command === 'close' ? closePicture() : win?.webContents.send('menu', command)),
+    about: () => win && dialog.showMessageBox(win, {
+      type: 'info',
+      title: 'About RT Photos',
+      message: `RT Photos ${version}`,
+      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
+    }),
+    version,
+    themes: themeList('themes'),
+    looks: themeList('looks'),
+    settings: readSettings(),
+    recent: recentFiles(),
+    keep: keepsRecent(),
+    hasPicture: list.index >= 0,
+    openRecent,
+    clearRecent,
+    keepRecent,
+    mac: process.platform === 'darwin',
+  })));
+}
+
 function saveSettings(settings) {
   writeSettings({
     ...readSettings(),
@@ -58,6 +121,7 @@ function saveSettings(settings) {
     crystal: settings?.crystal === true,
     font: String(settings?.font || 'theme').slice(0, 160),    // 'theme', a family's id, or user:<file name>
   });
+  buildMenu();      // the ticks by the chosen theme and look
 }
 
 let checked = false;          // once per start, unless the person asks from the Help menu
@@ -149,9 +213,12 @@ async function show() {
 async function open(file) {
   if (!ready) { waiting = file; return; }
   const mine = ++turn;
-  const found = await pictures(path.resolve(file));
+  const full = path.resolve(file);
+  const found = await pictures(full);
   if (mine !== turn) return;
   list = found;
+  remember(full);
+  buildMenu();      // Close Picture can be chosen now
   await show();
 }
 
@@ -227,23 +294,11 @@ function start() {
   });
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
-  const version = app.getVersion();
-  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
-    send: (command) => (command === 'check-updates' ? checkForUpdates(true) : win?.webContents.send('menu', command)),
-    about: () => win && dialog.showMessageBox(win, {
-      type: 'info',
-      title: 'About RT Photos',
-      message: `RT Photos ${version}`,
-      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
-    }),
-    version,
-    mac: process.platform === 'darwin',
-  })));
+  buildMenu();
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const lists = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
-    const state = { themes: lists('themes'), looks: lists('looks'), fonts: lists('fonts'), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
+    const state = { themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -267,6 +322,10 @@ function start() {
   ipcMain.handle('fonts:remove', async (event, id) => (await fonts).remove(id));
 
   ipcMain.handle('open-dialog', () => choose());
+  ipcMain.handle('close-picture', () => closePicture());
+  ipcMain.handle('recent-open', (event, i) => (Number.isInteger(i) ? openRecent(i) : null));
+  ipcMain.handle('recent-clear', () => clearRecent());
+  ipcMain.handle('recent-keep', (event, on) => keepRecent(on === true));
   ipcMain.handle('open-dropped', (event, file) => (typeof file === 'string' && file ? open(file) : null));
   ipcMain.handle('step', (event, by) => {
     if (list.files.length < 2) return null;

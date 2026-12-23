@@ -15,6 +15,12 @@ contextBridge.exposeInMainWorld('reconFonts', {
 contextBridge.exposeInMainWorld('photos', {
   ready: () => ipcRenderer.invoke('ready'),
   open: () => ipcRenderer.invoke('open-dialog'),
+  close: () => ipcRenderer.invoke('close-picture'),
+  recentOpen: (i) => ipcRenderer.invoke('recent-open', i),
+  recentClear: () => ipcRenderer.invoke('recent-clear'),
+  recentKeep: (on_) => ipcRenderer.invoke('recent-keep', on_),
+  onClosed: on('closed'),
+  onRecent: on('recent'),
   drop: (file) => ipcRenderer.invoke('open-dropped', webUtils.getPathForFile(file)),
   step: (by) => ipcRenderer.invoke('step', by),
   shown: (id) => ipcRenderer.send('shown', id),

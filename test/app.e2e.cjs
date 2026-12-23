@@ -272,10 +272,10 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   };
   await transparency('no-preference');
   await page.click('#theme-button');
-  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('types').show(); });
+  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('help').show(); });
   const surfaces = {
     'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
-    'file types dialog': '#types', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
+    'help': '#help', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
   };
   const read = (theme, look) => page.evaluate(([th, l, sels]) => {
     const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
@@ -399,12 +399,12 @@ test('Help lists the file types, and About gives the version', async (t) => {
   const { app, page } = await launch(t);
   assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC, TIFF, QOI, TGA, PNM\.$/);
   await choose(app, 'types');
-  await page.waitForSelector('#types[open]');
-  const listed = await page.textContent('#types');
+  await page.waitForSelector('#help[open] [data-page="types"]:not([hidden])');
+  const listed = await page.textContent('#help [data-page="types"]');
   for (const name of fs.readdirSync(folder)) assert.ok(listed.includes(path.extname(name)), `${name} is not listed`);
-  assert.match(listed, /\.heic.*\.tiff.*\.qoi.*\.tga.*\.pam.*Not yet:.*BigTIFF.*\.pfm/s);
+  assert.match(listed, /\.heic.*\.tiff.*\.qoi.*\.tga.*\.pam.*Not yet.*BigTIFF.*\.pfm/s);
   await page.keyboard.press('Escape');
-  await page.waitForSelector('#types:not([open])', { state: 'attached' });
+  await page.waitForSelector('#help:not([open])', { state: 'attached' });
   const about = await app.evaluate(({ dialog, Menu }) => new Promise((done) => {
     dialog.showMessageBox = async (win, options) => { done(options.message); return { response: 0 }; };
     Menu.getApplicationMenu().getMenuItemById('about').click();
@@ -812,9 +812,88 @@ test('a downloaded update shows Restart to update, which asks the app to restart
 test('Help has the keyboard shortcuts, and every button has a name', async (t) => {
   const { page } = await launch(t);
   await page.keyboard.press('?');
-  await page.waitForSelector('#keys[open]');
-  assert.match(await page.textContent('#keys'), /Ctrl\+O/);
-  await page.click('#keys-close');
+  await page.waitForSelector('#help[open] [data-page="keys"]:not([hidden])');
+  assert.match(await page.textContent('#help [data-page="keys"]'), /Ctrl\+O/);
+  await page.click('#help-close');
   const nameless = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.closest('[hidden]') && !(b.getAttribute('aria-label') || b.textContent).trim()).map((b) => b.id || b.outerHTML));
   assert.deepStrictEqual(nameless, []);
+});
+
+// Issue #23: one help, a topic at a time, sized to the window, and closed by its button, Escape or a click outside.
+test('the help shows one topic at a time, fits a small window, and closes three ways', async (t) => {
+  const { app, page } = await launch(t);
+  const open = () => page.evaluate(() => document.getElementById('help').open);
+  await page.keyboard.press('F1');
+  await page.waitForSelector('#help[open]');
+  const shown = () => page.evaluate(() => [...document.querySelectorAll('#help [data-page]')].filter((p) => !p.hidden).map((p) => p.dataset.page));
+  assert.deepStrictEqual(await shown(), ['start']);
+  for (const topic of ['keys', 'types', 'looks', 'privacy', 'trouble']) {
+    await page.click(`#help [data-topic="${topic}"]`);
+    assert.deepStrictEqual(await shown(), [topic]);
+  }
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(420, 360));
+  await page.waitForFunction(() => window.innerWidth <= 440);
+  const inside = () => page.evaluate(() => ['help', 'help-close'].every((id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight + 1 && r.right <= window.innerWidth + 1;
+  }));
+  assert.ok(await inside(), 'the help or its Close button is outside a small window');
+  await page.click('#help-close');
+  assert.strictEqual(await open(), false);
+  await page.keyboard.press('?');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('help').open);
+  await page.keyboard.press('?');
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(() => !document.getElementById('help').open);
+});
+
+// Issue #26: Close Picture, recent pictures (clearable, and able to be turned off), and Theme and Look in the menus.
+test('a picture can be closed, is remembered, and the list can be cleared or turned off', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const saved = () => JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
+  const enabled = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i).enabled, id);
+  assert.ok(await enabled('close'));
+  await page.keyboard.press('Control+w');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'nothing');
+  assert.strictEqual(await page.locator('#stage img').count(), 0);
+  assert.strictEqual(await enabled('close'), false);
+  assert.strictEqual(await page.locator('#recent-list li').count(), 1);
+  assert.deepStrictEqual(saved().recent, [path.join(folder, 'a.jpg')]);
+  // The page is given names, never a path
+  assert.ok(!(await page.textContent('#recent')).includes(folder));
+  await page.click('#recent-list button');
+  await until(page, 'a.jpg');
+  await choose(app, 'close');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'nothing');
+  await choose(app, 'recent:0');
+  await until(page, 'a.jpg');
+  await choose(app, 'close');
+  await page.click('#recent-clear');
+  await page.waitForSelector('#recent', { state: 'hidden' });
+  assert.deepStrictEqual(saved().recent, []);
+  await choose(app, 'recent-keep');       // off
+  for (let i = 0; i < 100 && saved().keepRecent !== false; i += 1) await page.waitForTimeout(50);
+  await page.evaluate(() => window.photos.recentOpen(0));
+  await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  assert.deepStrictEqual(saved().recent, []);
+  assert.strictEqual(saved().keepRecent, false);
+});
+
+test('a theme and a look chosen in the View menu are applied, ticked and remembered', async (t) => {
+  const { app, page } = await launch(t);
+  const ticked = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i).checked, id);
+  await choose(app, 'theme:light');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await choose(app, 'look:glass');
+  await page.waitForFunction(() => document.documentElement.dataset.surface === 'glass');
+  await page.waitForTimeout(200);
+  assert.ok(await ticked('theme:light'));
+  assert.ok(await ticked('look:glass'));
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const saved = JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
+  assert.deepStrictEqual([saved.theme, saved.look], ['light', 'glass']);
 });

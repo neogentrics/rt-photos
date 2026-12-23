@@ -29,11 +29,55 @@ function say(title, text) {
   $('message-title').textContent = title;
   $('message-text').textContent = text;
   $('message-types').hidden = true;
+  $('recent').hidden = true;
   $('message').hidden = false;
+}
+
+/** The window with no picture: how to open one, and the recent ones. */
+let recent = { keep: true, items: [] };
+let empty = true;
+function showStart() {
+  $('message-title').textContent = 'No picture open';
+  $('message-text').textContent = 'Press Open, or drop a picture on this window.';
+  $('message-types').hidden = false;
+  $('recent').hidden = !recent.items.length;
+  $('message').hidden = false;
+}
+
+function setRecent(next) {
+  recent = next;
+  $('recent-list').replaceChildren(...recent.items.map(({ name, folder }, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tb-btn';
+    const file = document.createElement('span');
+    const place = document.createElement('small');
+    file.textContent = name;
+    place.textContent = folder;
+    b.append(file, place);
+    b.addEventListener('click', () => window.photos.recentOpen(i));
+    li.append(b);
+    return li;
+  }));
+  $('recent').hidden = !(empty && recent.items.length);
+}
+
+function closed() {
+  view.id += 1;
+  clear();
+  Object.assign(view, { source: null, page: 0, pages: 0 });
+  pageButtons();
+  $('name').textContent = '';
+  $('position').textContent = '';
+  empty = true;
+  showStart();
+  document.documentElement.dataset.shown = 'nothing';
 }
 
 function problem(p) {
   view.id += 1;
+  empty = false;
   clear();
   where(p);
   say('This picture can’t be opened', p.message);
@@ -167,6 +211,7 @@ function turnPage(by) {
 
 async function picture(p) {
   const id = ++view.id;
+  empty = false;
   clear();
   Object.assign(view, { source: null, page: 0, pages: 0 });
   pageButtons();
@@ -203,6 +248,7 @@ function fullScreen(on) {
  * The theme pop-up is recon-theme's own picker (v0.7.0): colours, look and typeface, each chosen on its own, and the typefaces a
  * person adds. The lists come from the theme's files (themes.json, looks.json, fonts.json); no theme id is written here.
  */
+let chooseLook = () => {};
 async function setUpLooks({ themes, looks, fonts }, saved) {
   const button = $('theme-button');
   const menu = $('theme-menu');
@@ -222,10 +268,17 @@ async function setUpLooks({ themes, looks, fonts }, saved) {
     const theme = choice.theme === 'auto' ? themes.themes.find((t) => t.tone === (dark.matches ? 'dark' : 'light')) : { id: choice.theme };
     applyChoice(document.documentElement, { ...choice, theme: theme.id }, { themes, looks }, userFonts);
   };
-  mountPicker(menu, {
+  const picker = mountPicker(menu, {
     themes, looks, fonts, userFonts, choice, auto: { id: 'auto', label: 'Auto' },
     onChange: (next) => { choice = next; apply(); window.photos.saveSettings(choice); },
   });
+  chooseLook = (patch) => {
+    choice = { ...choice, ...patch };
+    if (choice.look !== 'crystal') choice.crystal = false;
+    apply();
+    picker.update(choice);
+    window.photos.saveSettings(choice);
+  };
   const open = (on) => {
     menu.hidden = !on;
     button.setAttribute('aria-expanded', String(on));
@@ -258,15 +311,44 @@ for (const [id, act] of Object.entries(BUTTONS)) $(id).addEventListener('click',
 function setUpTypes({ opens, notYet }) {
   for (const [id, list] of [['types-opens', opens], ['types-not-yet', notYet]]) {
     $(id).replaceChildren(...list.map(([name, extensions]) => {
-      const li = document.createElement('li');
-      li.textContent = `${name}: ${extensions.map((x) => `.${x}`).join(' ')}`;
-      return li;
+      const row = document.createElement('tr');
+      const kind = document.createElement('th');
+      kind.scope = 'row';
+      kind.textContent = name;
+      const ends = document.createElement('td');
+      ends.textContent = extensions.map((x) => `.${x}`).join(' ');
+      row.append(kind, ends);
+      return row;
     }));
   }
   $('message-types').textContent = `Opens ${opens.map(([name]) => name.split(',')[0]).join(', ')}.`;
 }
-$('types-close').addEventListener('click', () => $('types').close());
-$('keys-close').addEventListener('click', () => $('keys').close());
+
+/** The help, one topic at a time. */
+const help = $('help');
+function showTopic(topic) {
+  for (const button of help.querySelectorAll('[data-topic]')) {
+    const on = button.dataset.topic === topic;
+    button.classList.toggle('tb-primary', on);
+    if (on) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  }
+  for (const page of help.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== topic;
+  $('help-pages').scrollTop = 0;
+}
+function openHelp(topic) {
+  showTopic(topic);
+  if (!help.open) help.showModal();
+}
+for (const button of help.querySelectorAll('[data-topic]')) button.addEventListener('click', () => showTopic(button.dataset.topic));
+$('help-close').addEventListener('click', () => help.close());
+// A click outside the box (on what is dimmed behind it) closes it.
+help.addEventListener('click', (event) => {
+  const box = help.getBoundingClientRect();
+  if (event.target === help && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) help.close();
+});
+
+$('recent-clear').addEventListener('click', () => window.photos.recentClear());
+$('recent-off').addEventListener('click', () => window.photos.recentKeep(false));
 
 // New versions: nothing is checked until the person says yes, and a newer one is only shown, on the suite's one card.
 const notice = window.UpdateNotice.createUpdateNotice({ onRestart: () => window.photos.restartForUpdate(), onDownload: () => window.photos.openReleases() });
@@ -276,14 +358,12 @@ for (const [id, yes] of [['ask-yes', true], ['ask-no', false]]) {
 }
 
 /** A menu command: the same as its button. */
+const TOPICS = { help: 'start', keys: 'keys', types: 'types' };
 function onMenu(command) {
-  if (command === 'types' || command === 'keys') {
-    $(command === 'types' ? 'keys' : 'types').close();
-    if (!$(command).open) $(command).showModal();
-    return;
-  }
-  $('types').close();
-  $('keys').close();
+  if (TOPICS[command]) { openHelp(TOPICS[command]); return; }
+  help.close();
+  const [what, value] = command.split(':');
+  if (value) { chooseLook({ [what]: value }); return; }
   BUTTONS[command]?.();
 }
 
@@ -292,10 +372,11 @@ const KEYS = {
   0: 'fit', 1: 'actual', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'F1') { event.preventDefault(); onMenu('types'); return; }
-  if (event.target.tagName === 'SELECT' || $('types').open || $('keys').open) return;
+  if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
+  if (event.target.tagName === 'SELECT' || help.open) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
   const act = KEYS[event.key];
@@ -334,7 +415,10 @@ window.photos.onPicture(picture);
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
-window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates }) => {
+window.photos.onClosed(closed);
+window.photos.onRecent(setRecent);
+window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before }) => {
+  setRecent(before);
   $('ask-updates').hidden = !askUpdates;
   platform = system;
   setUpTypes(types);

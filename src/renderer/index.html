@@ -49,6 +49,12 @@
     <h2 id="message-title">No picture open</h2>
     <p id="message-text" role="status">Press Open, or drop a picture on this window.</p>
     <p id="message-types"></p>
+    <section id="recent" aria-labelledby="recent-title" hidden>
+      <h3 id="recent-title">Recent pictures</h3>
+      <ul id="recent-list"></ul>
+      <button type="button" class="tb-btn" id="recent-clear">Clear the list</button>
+      <button type="button" class="tb-btn" id="recent-off" title="Turn it on again under File, Open Recent">Don’t keep a list</button>
+    </section>
   </div>
 </main>
 <footer class="toolbar status">
@@ -57,30 +63,66 @@
   <span id="zoom"></span>
   <span id="position"></span>
 </footer>
-<dialog id="types" class="page shortcuts" aria-labelledby="types-title">
-  <h2 id="types-title" tabindex="-1" autofocus>Supported file types</h2>
-  <p>Opens:</p>
-  <ul id="types-opens"></ul>
-  <p>Not yet:</p>
-  <ul id="types-not-yet"></ul>
-  <p>A file is told by what is inside it, not by its name.</p>
-  <button type="button" class="tb-btn" id="types-close">Close</button>
-</dialog>
-<dialog id="keys" class="page shortcuts" aria-labelledby="keys-title">
-  <h2 id="keys-title" tabindex="-1" autofocus>Keyboard shortcuts</h2>
-  <dl>
-    <dt>Open a picture</dt><dd>Ctrl+O</dd>
-    <dt>Previous or next picture</dt><dd>Left or Right arrow, Page Up or Page Down</dd>
-    <dt>Previous or next page of a TIFF</dt><dd>[ or ]</dd>
-    <dt>Zoom in or out</dt><dd>+ or −, or the mouse wheel</dd>
-    <dt>Fit to window</dt><dd>0</dd>
-    <dt>Actual size</dt><dd>1</dd>
-    <dt>Rotate right or left</dt><dd>R or Shift+R</dd>
-    <dt>Full screen</dt><dd>F or F11; Esc leaves it</dd>
-    <dt>Supported file types</dt><dd>F1</dd>
-    <dt>This list</dt><dd>?</dd>
-  </dl>
-  <button type="button" class="tb-btn" id="keys-close">Close</button>
+<dialog id="help" class="page shortcuts help" aria-labelledby="help-title">
+  <header>
+    <h2 id="help-title" tabindex="-1" autofocus>RT Photos Help</h2>
+    <button type="button" class="tb-btn" id="help-close" aria-label="Close help">✕</button>
+  </header>
+  <nav aria-label="Help topics">
+    <button type="button" class="tb-btn" data-topic="start">Getting started</button>
+    <button type="button" class="tb-btn" data-topic="keys">Keyboard shortcuts</button>
+    <button type="button" class="tb-btn" data-topic="types">File types</button>
+    <button type="button" class="tb-btn" data-topic="looks">Themes and looks</button>
+    <button type="button" class="tb-btn" data-topic="privacy">Privacy and safety</button>
+    <button type="button" class="tb-btn" data-topic="trouble">If a picture won’t open</button>
+  </nav>
+  <div id="help-pages" class="help-pages">
+    <section data-page="start">
+      <h3>Getting started</h3>
+      <p>Press <strong>Open</strong>, or drop a picture on the window. The arrows step through the other pictures in the same folder.</p>
+      <p>The mouse wheel zooms, and a picture larger than the window can be dragged. <strong>Fit</strong> shows it whole; <strong>100%</strong> shows its real size.</p>
+      <p>Rotating turns only what you see. RT Photos never changes a picture file.</p>
+      <p><strong>File, Open Recent</strong> lists the last ten pictures you opened. The list stays on this computer; you can clear it or turn it off there.</p>
+    </section>
+    <section data-page="keys" hidden>
+      <h3>Keyboard shortcuts</h3>
+      <p>On a Mac, use Command where this says Ctrl.</p>
+      <table>
+        <tr><th scope="row">Open a picture</th><td>Ctrl+O</td></tr>
+        <tr><th scope="row">Close the picture</th><td>Ctrl+W</td></tr>
+        <tr><th scope="row">Previous or next picture</th><td>Left or Right arrow, Page Up or Page Down</td></tr>
+        <tr><th scope="row">Previous or next page of a TIFF</th><td>[ or ]</td></tr>
+        <tr><th scope="row">Zoom in or out</th><td>+ or −, or the mouse wheel</td></tr>
+        <tr><th scope="row">Fit to window</th><td>0</td></tr>
+        <tr><th scope="row">Actual size</th><td>1</td></tr>
+        <tr><th scope="row">Rotate right or left</th><td>R or Shift+R</td></tr>
+        <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
+        <tr><th scope="row">Help</th><td>F1</td></tr>
+        <tr><th scope="row">This list</th><td>?</td></tr>
+      </table>
+    </section>
+    <section data-page="types" hidden>
+      <h3>File types</h3>
+      <p>A file is told by what is inside it, not by its name.</p>
+      <table><caption>Opens</caption><tbody id="types-opens"></tbody></table>
+      <table><caption>Not yet</caption><tbody id="types-not-yet"></tbody></table>
+    </section>
+    <section data-page="looks" hidden>
+      <h3>Themes and looks</h3>
+      <p>The <strong>Theme</strong> button, or <strong>View, Theme</strong> and <strong>View, Look</strong>, choose the colours and the finish. Auto follows the computer’s light or dark setting.</p>
+      <p>The Theme button also picks the typeface, and can add a font file of your own, which is kept on this computer.</p>
+    </section>
+    <section data-page="privacy" hidden>
+      <h3>Privacy and safety</h3>
+      <p>Your pictures are never sent anywhere, and there is no tracking. The one thing that goes online is the check for new versions, and only after you say yes.</p>
+      <p>A picture that takes too long or too much memory is stopped; the app carries on.</p>
+    </section>
+    <section data-page="trouble" hidden>
+      <h3>If a picture won’t open</h3>
+      <p>The message on screen says why. The usual reasons: the file is damaged, it is a kind not supported yet (see File types), or it is larger than the safety limit.</p>
+      <p><strong>HEIC</strong> photos need your computer’s own HEVC decoder. RT Photos doesn’t include one, and the message says what your system needs.</p>
+    </section>
+  </div>
 </dialog>
 <script src="raster.js"></script>
 <script src="qoi.js"></script>
