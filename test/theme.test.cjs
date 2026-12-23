@@ -54,7 +54,7 @@ test('no theme id is written in this app’s own code (the picker is drawn from 
 test('buttons.css is linked last, and every button has a class the theme styles', () => {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1].replace('shared/theme/', ''));
-  assert.deepStrictEqual(sheets, ['theme.css', 'fonts.css', 'style.css', 'shared-core/update-notice/update-notice.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'backdrop.css', 'picker.css', 'buttons.css']);
+  assert.deepStrictEqual(sheets, ['theme.css', 'fonts.css', 'style.css', 'shared-core/update-notice/update-notice.css', 'shared-core/whats-new/whats-new.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'backdrop.css', 'picker.css', 'buttons.css']);
   const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(buttons.length > 0);
   for (const tag of buttons) assert.match(tag, /class="tb-btn( [\w-]+)*"/, `a button the theme does not style: ${tag}`);
