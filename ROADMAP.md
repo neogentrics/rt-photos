@@ -61,16 +61,18 @@ Status: planned
 Goal: Make it nicer for every day, and show what modern phones actually save.
 
 - [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
-- [ ] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
+- [x] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
 - [ ] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)
 - [ ] Thumbnail strip for the open folder (moved from v1.0)
-- [ ] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
+- [x] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
 - [ ] HDR gain maps in PNG and iPhone HEIC
 - [ ] Android motion photos: play the short clip
 - [ ] iPhone Live Photos: pair the picture with its clip
 - [ ] Bursts shown as one stack
+- [x] Help centre (issue #23)
+- [x] Close Picture, recent pictures, Theme and Look in the menus (issue #26)
 
 ## v1.2 | Camera and artist files
 Status: planned
