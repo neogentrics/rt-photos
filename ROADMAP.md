@@ -80,6 +80,7 @@ Goal: See inside the big files without the big programs.
 - [ ] Photoshop PSD and PSB, flattened picture
 - [ ] Krita and OpenRaster preview
 - [ ] ICNS, EXR, Radiance HDR and DDS
+- [ ] View other editors' files by their flattened picture or built-in preview: GIMP (.xcf), Paint.NET (.pdn), Affinity (.afphoto, .afdesign), Clip Studio Paint (.clip), Procreate (.procreate), Sketch (.sketch), Illustrator (.ai with PDF content) and others where a preview can be read; view only, with our own or permissively licensed readers (issue #25)
 
 ## v1.3 | Full RAW
 Status: planned

@@ -272,10 +272,10 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   };
   await transparency('no-preference');
   await page.click('#theme-button');
-  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('help').show(); });
+  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('help').show(); document.getElementById('ask-updates').hidden = false; });
   const surfaces = {
     'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
-    'help': '#help', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
+    'help': '#help', 'update question': '#ask-updates', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
   };
   const read = (theme, look) => page.evaluate(([th, l, sels]) => {
     const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
