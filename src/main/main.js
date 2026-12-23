@@ -52,13 +52,18 @@ function writeSettings(settings) {
 }
 const themeList = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
 
-// The recent pictures: full paths, kept only in this computer's settings file and never handed to the page, which gets
-// the names and asks for one by its place in the list. Turned off, the list is emptied and nothing is added.
+// The recent pictures: full paths, kept only on this computer and never handed to the page, which gets the names and asks
+// for one by its place in the list. They have a file of their own, so that looking at a picture never rewrites the
+// settings. Turned off, the list is deleted and nothing is added.
 const MAX_RECENT = 10;
 const keepsRecent = () => readSettings().keepRecent !== false;
+const recentFile = () => path.join(app.getPath('userData'), 'recent.json');
 function recentFiles() {
-  const { recent } = readSettings();
-  return keepsRecent() && Array.isArray(recent) ? recent.filter((f) => typeof f === 'string' && f).slice(0, MAX_RECENT) : [];
+  if (!keepsRecent()) return [];
+  try {
+    const recent = JSON.parse(fs.readFileSync(recentFile(), 'utf8'));
+    return Array.isArray(recent) ? recent.filter((f) => typeof f === 'string' && f).slice(0, MAX_RECENT) : [];
+  } catch { return []; }
 }
 const recentState = () => ({ keep: keepsRecent(), items: recentFiles().map((f) => ({ name: path.basename(f), folder: path.basename(path.dirname(f)) })) });
 function recentChanged() {
@@ -66,7 +71,11 @@ function recentChanged() {
   win?.webContents.send('recent', recentState());
 }
 function setRecent(recent, keep = keepsRecent()) {
-  writeSettings({ ...readSettings(), keepRecent: keep, recent });
+  if (keep !== keepsRecent()) writeSettings({ ...readSettings(), keepRecent: keep });
+  if (recent.length) {
+    fs.mkdirSync(path.dirname(recentFile()), { recursive: true });
+    fs.writeFileSync(recentFile(), JSON.stringify(recent));
+  } else fs.rmSync(recentFile(), { force: true });
   recentChanged();
 }
 function remember(file) {

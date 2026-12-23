@@ -853,6 +853,7 @@ test('a picture can be closed, is remembered, and the list can be cleared or tur
   const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
   await until(page, 'a.jpg');
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const recent = () => (fs.existsSync(path.join(user, 'recent.json')) ? JSON.parse(fs.readFileSync(path.join(user, 'recent.json'), 'utf8')) : []);
   const saved = () => JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
   const enabled = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i).enabled, id);
   assert.ok(await enabled('close'));
@@ -861,7 +862,9 @@ test('a picture can be closed, is remembered, and the list can be cleared or tur
   assert.strictEqual(await page.locator('#stage img').count(), 0);
   assert.strictEqual(await enabled('close'), false);
   assert.strictEqual(await page.locator('#recent-list li').count(), 1);
-  assert.deepStrictEqual(saved().recent, [path.join(folder, 'a.jpg')]);
+  assert.deepStrictEqual(recent(), [path.join(folder, 'a.jpg')]);
+  // Looking at a picture never writes the settings
+  assert.ok(!fs.existsSync(path.join(user, 'settings.json')));
   // The page is given names, never a path
   assert.ok(!(await page.textContent('#recent')).includes(folder));
   await page.click('#recent-list button');
@@ -873,13 +876,13 @@ test('a picture can be closed, is remembered, and the list can be cleared or tur
   await choose(app, 'close');
   await page.click('#recent-clear');
   await page.waitForSelector('#recent', { state: 'hidden' });
-  assert.deepStrictEqual(saved().recent, []);
+  assert.deepStrictEqual(recent(), []);
   await choose(app, 'recent-keep');       // off
   for (let i = 0; i < 100 && saved().keepRecent !== false; i += 1) await page.waitForTimeout(50);
   await page.evaluate(() => window.photos.recentOpen(0));
   await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(folder, 'a.jpg'));
   await until(page, 'a.jpg');
-  assert.deepStrictEqual(saved().recent, []);
+  assert.deepStrictEqual(recent(), []);
   assert.strictEqual(saved().keepRecent, false);
 });
 
