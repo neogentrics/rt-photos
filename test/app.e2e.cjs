@@ -31,7 +31,10 @@ async function launch(t, file, env = {}, wait = true) {
     chromiumSandbox: !NO_SANDBOX,
   });
   // An app that will not close fails the test, and is ended so that it can't hang the whole run.
+  let closed = false;
+  app.on('close', () => { closed = true; });
   t.after(async () => {
+    if (closed) return;       // a test that closed the window itself
     const child = app.process();
     let hung = false;
     const stuck = setTimeout(() => { hung = true; child.kill('SIGKILL'); }, 20000);
@@ -923,4 +926,59 @@ test('the information panel shows what the file and its camera say, and follows 
   await choose(app, 'close');
   await page.waitForSelector('#info-panel', { state: 'hidden' });
   assert.ok(await page.locator('#info').isHidden());
+});
+
+// Thumbnail strip: off until asked for; made in a process of its own, so one that dies does not touch the viewer.
+test('the thumbnail strip shows the folder, goes to a picture, and survives its maker dying', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'strip-'));
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '1.jpg'));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(dir, '2.png'));
+  fs.writeFileSync(path.join(dir, '3.png'), fs.readFileSync(path.join(folder, 'b.png')).subarray(0, 40));       // damaged
+  fs.writeFileSync(path.join(dir, '4.qoi'), Buffer.from([0x71, 0x6f, 0x69, 0x66, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0xff, 10, 20, 30, 255, 0, 0, 0, 0, 0, 0, 0, 1]));
+  const { app, page } = await launch(t, path.join(dir, '1.jpg'));
+  await until(page, '1.jpg');
+  const windows = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length);
+  assert.ok(await page.locator('#strip').isHidden());
+  assert.strictEqual(await windows(), 1);
+  await page.keyboard.press('t');
+  const pictured = (n) => page.waitForFunction((count) => document.querySelectorAll('#strip img').length === count, n);
+  await pictured(3);
+  assert.strictEqual(await page.locator('#strip-list button').count(), 4);
+  assert.strictEqual(await page.locator('#strip-list button[aria-current]').getAttribute('title'), '1.jpg');
+  assert.strictEqual(await page.textContent('#strip-list li:nth-child(3) span'), 'PNG');
+  await page.click('#strip-list li:nth-child(2) button');
+  await until(page, '2.png');
+  assert.strictEqual(await page.locator('#strip-list button[aria-current]').getAttribute('title'), '2.png');
+
+  // The maker dies; the viewer carries on, and another is made when one is wanted
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => !w.isVisible()).webContents.forcefullyCrashRenderer());
+  await new Promise((done) => setTimeout(done, 500));
+  assert.strictEqual(await windows(), 1);
+  await until(page, '2.png');
+  const other = fs.mkdtempSync(path.join(tmp, 'strip-other-'));
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(other, 'x.jpg'));
+  await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(other, 'x.jpg'));
+  await until(page, 'x.jpg');
+  await pictured(1);
+
+  await choose(app, 'close');
+  await page.waitForSelector('#strip', { state: 'hidden' });
+  await choose(app, 'strip');
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).strip, false);
+  assert.strictEqual(await windows(), 1);
+
+  // With the hidden window still there, closing the viewer must still end the app (a Mac app stays, as is its way)
+  if (process.platform !== 'darwin') {
+    await choose(app, 'strip');
+    // A file not seen before, so that the maker is needed again
+    fs.copyFileSync(path.join(folder, 'b.png'), path.join(other, 'y.png'));
+    fs.rmSync(path.join(other, 'x.jpg'));
+    await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(other, 'y.png'));
+    await pictured(1);
+    assert.strictEqual(await windows(), 2);
+    const gone = app.waitForEvent('close', { timeout: 15000 });
+    await app.evaluate(({ BrowserWindow }) => { setTimeout(() => BrowserWindow.getAllWindows().find((w) => w.isVisible()).close(), 50); });
+    await gone;
+  }
 });

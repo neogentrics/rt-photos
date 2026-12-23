@@ -11,6 +11,7 @@ const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
 const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
 const { menuTemplate } = require('./menu');
+const { createThumbs } = require('./thumbs');
 const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/updater');
 const feed = require('./update-feed');
 const { refusePortable } = require('../renderer/shared-core/system-check/system-check');
@@ -94,6 +95,7 @@ function closePicture() {
   list = { files: [], index: -1 };
   lost = null;
   win.setTitle('RT Photos');
+  win.webContents.send('folder', []);
   win.webContents.send('closed');
   buildMenu();
 }
@@ -101,6 +103,8 @@ function closePicture() {
 function buildMenu() {
   const version = app.getVersion();
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
+    strip: stripOn(),
+    toggleStrip,
     send: (command) => (command === 'check-updates' ? checkForUpdates(true) : command === 'close' ? closePicture() : win?.webContents.send('menu', command)),
     about: () => win && dialog.showMessageBox(win, {
       type: 'info',
@@ -198,6 +202,18 @@ async function read(file) {
   return problem ? { problem } : { bytes, info, size: stat.size, modified: stat.mtimeMs };
 }
 
+// The thumbnail strip: off until asked for, since it reads the other pictures in the folder as well.
+const thumbs = createThumbs({ read, limits });
+const stripOn = () => readSettings().strip === true;
+const folderNames = () => list.files.map((f) => path.basename(f));
+function toggleStrip() {
+  const on = !stripOn();
+  writeSettings({ ...readSettings(), strip: on });
+  if (!on) thumbs.stop();
+  buildMenu();
+  win?.webContents.send('strip', on);
+}
+
 async function show() {
   const mine = ++turn;
   const file = list.files[list.index];
@@ -226,6 +242,7 @@ async function open(file) {
   const found = await pictures(full);
   if (mine !== turn) return;
   list = found;
+  win.webContents.send('folder', folderNames());
   remember(full);
   buildMenu();      // Close Picture can be chosen now
   await show();
@@ -264,6 +281,7 @@ function createWindow() {
   // Nothing may still be watching a window that has gone: touching it throws, and the app would not quit.
   win.on('closed', () => {
     stopGuard();
+    thumbs.stop();       // its window must not keep the app running
     turn += 1;       // a file still being read is dropped
     ready = false;
     win = null;
@@ -309,7 +327,7 @@ function start() {
 
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
+    const state = { strip: stripOn(), folder: folderNames(), themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -346,6 +364,16 @@ function start() {
   ipcMain.on('shown', (event, id) => { if (id === turn) clearTimeout(timer); });
   // The window is about to put together another page of the same picture: the time limit starts again.
   ipcMain.on('working', (event, id) => { if (id === turn && list.files[list.index]) armTimer(path.basename(list.files[list.index])); });
+  ipcMain.handle('strip', () => toggleStrip());
+  ipcMain.handle('thumb', (event, i) => {
+    const { files } = list;
+    return event.sender === win?.webContents && stripOn() && Number.isInteger(i) && files[i] ? thumbs.get(files[i], () => list.files !== files) : null;
+  });
+  ipcMain.handle('go', (event, i) => {
+    if (!Number.isInteger(i) || i < 0 || i >= list.files.length) return null;
+    list.index = i;
+    return show();
+  });
   ipcMain.handle('full-screen', (event, on) => win.setFullScreen(Boolean(on)));
   ipcMain.handle('save-settings', (event, settings) => saveSettings(settings));
   ipcMain.handle('updates-choice', (event, yes) => {

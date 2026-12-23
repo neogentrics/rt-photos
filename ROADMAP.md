@@ -64,7 +64,7 @@ Goal: Make it nicer for every day, and show what modern phones actually save.
 - [x] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
 - [ ] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)
-- [ ] Thumbnail strip for the open folder (moved from v1.0)
+- [x] Thumbnail strip for the open folder (moved from v1.0)
 - [x] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
 - [ ] HDR gain maps in PNG and iPhone HEIC

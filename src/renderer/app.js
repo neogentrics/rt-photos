@@ -51,12 +51,72 @@ function noteAbout(p) {
   about = { name: p.name, format: p.format, label: p.label, size: p.size, modified: p.modified, exif: window.Exif.read(p.bytes, p.format) };
 }
 
+/**
+ * The thumbnail strip: the folder's pictures along the bottom. A small picture is asked for only when its place comes
+ * near the screen; the main process has it made in a window of its own.
+ */
+const strip = { on: false, names: [], made: 0, at: -1 };
+const near = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    near.unobserve(entry.target);
+    small(entry.target, strip.made);
+  }
+}, { root: $('strip'), rootMargin: '0px 300px' });
+
+async function small(button, made) {
+  const bytes = await window.photos.thumb(Number(button.dataset.index));
+  if (!bytes || made !== strip.made) return;
+  const img = document.createElement('img');
+  img.alt = '';
+  img.src = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  button.firstChild.replaceWith(img);
+}
+
+function buildStrip() {
+  strip.made += 1;
+  near.disconnect();
+  for (const img of $('strip-list').querySelectorAll('img')) URL.revokeObjectURL(img.src);
+  const shown = strip.on && strip.names.length > 0;
+  $('strip').hidden = !shown;
+  $('strip-list').replaceChildren(...(shown ? strip.names : []).map((name, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tb-btn';
+    b.dataset.index = String(i);
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    const kind = document.createElement('span');
+    kind.textContent = name.includes('.') ? name.split('.').pop().toUpperCase().slice(0, 5) : '?';
+    b.append(kind);
+    b.addEventListener('click', () => window.photos.go(i));
+    li.append(b);
+    return li;
+  }));
+  for (const b of $('strip-list').querySelectorAll('button')) near.observe(b);
+  markStrip(strip.at);
+  draw();       // the stage is taller or shorter now
+}
+
+function markStrip(index) {
+  strip.at = index;
+  for (const b of $('strip-list').querySelectorAll('button')) {
+    const here = Number(b.dataset.index) === index;
+    if (here) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } else b.removeAttribute('aria-current');
+  }
+}
+$('strip').addEventListener('wheel', (event) => { $('strip').scrollLeft += event.deltaY; }, { passive: true });
+function setFolder(names) { strip.names = names; strip.at = -1; buildStrip(); }
+function setStrip(on) { strip.on = on; buildStrip(); }
+
 /** The buttons that turn the pages of a picture that has several, shown only for one that does. */
 function pageButtons() {
   for (const id of ['page-previous', 'page-next']) $(id).hidden = !(view.pages > 1);
 }
 
 function where(p) {
+  markStrip(p.index);
   $('name').textContent = p.name;
   $('position').textContent = p.count > 0 ? `${p.index + 1} of ${p.count}` : '';
 }
@@ -188,34 +248,6 @@ async function heic(p, id) {
   window.photos.shown(p.id);
   if (wrong) problem({ ...p, message: wrong });
   else place(p, made.element, made.url, made.width, made.height);
-}
-
-// The kinds the window reads itself, plain picture formats, each giving { width, height, rgba, orientation }.
-const READERS = { qoi: (b, o) => window.Qoi.decode(b, o), tga: (b, o) => window.Tga.decode(b, o), pnm: (b, o) => window.Pnm.decode(b, o), tiff: (b, o) => window.Tiff.decode(b, o) };
-
-/** How each way-up number (as a camera or a TIFF gives it) draws the picture: the matrix for the canvas, given the size read. */
-const WAY_UP = {
-  2: (w) => [-1, 0, 0, 1, w, 0], 3: (w, h) => [-1, 0, 0, -1, w, h], 4: (w, h) => [1, 0, 0, -1, 0, h], 5: () => [0, 1, 1, 0, 0, 0],
-  6: (w, h) => [0, 1, -1, 0, h, 0], 7: (w, h) => [0, -1, -1, 0, h, w], 8: (w) => [0, -1, 1, 0, 0, w],
-};
-
-/** A canvas holding the numbers, turned the right way up. */
-function canvasOf({ width, height, rgba, orientation }) {
-  const make = (w, h) => {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const g = c.getContext('2d');
-    if (!g) throw new window.Raster.PictureError('There isn’t enough memory to show this picture.');
-    return [c, g];
-  };
-  const [flat, g] = make(width, height);
-  g.putImageData(new ImageData(rgba, width, height), 0, 0);
-  if (!WAY_UP[orientation]) return flat;
-  const [turned, t] = make(orientation >= 5 ? height : width, orientation >= 5 ? width : height);
-  t.transform(...WAY_UP[orientation](width, height));
-  t.drawImage(flat, 0, 0);
-  flat.width = 0;                     // give its memory back now
-  return turned;
 }
 
 async function raster(p, id, page = 0, known = 0) {
@@ -423,6 +455,7 @@ document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
+  if (event.key === 't' || event.key === 'T') { event.preventDefault(); window.photos.toggleStrip(); return; }
   const act = KEYS[event.key];
   if (act) { event.preventDefault(); BUTTONS[act](); }
 });
@@ -462,7 +495,11 @@ window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
 window.photos.onClosed(closed);
 window.photos.onRecent(setRecent);
-window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before }) => {
+window.photos.onFolder(setFolder);
+window.photos.onStrip(setStrip);
+window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before, strip: stripOn, folder }) => {
+  strip.on = stripOn;
+  setFolder(folder);
   setRecent(before);
   $('ask-updates').hidden = !askUpdates;
   platform = system;

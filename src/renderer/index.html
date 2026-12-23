@@ -63,6 +63,9 @@
     </section>
   </div>
 </main>
+<nav class="strip" id="strip" aria-label="Pictures in this folder" hidden>
+  <ul id="strip-list"></ul>
+</nav>
 <footer class="toolbar status">
   <span id="name"></span>
   <span id="facts"></span>
@@ -104,6 +107,7 @@
         <tr><th scope="row">Actual size</th><td>1</td></tr>
         <tr><th scope="row">Rotate right or left</th><td>R or Shift+R</td></tr>
         <tr><th scope="row">Picture information</th><td>I</td></tr>
+        <tr><th scope="row">Thumbnail strip</th><td>T</td></tr>
         <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
         <tr><th scope="row">Help</th><td>F1</td></tr>
         <tr><th scope="row">This list</th><td>?</td></tr>
@@ -140,6 +144,7 @@
 <script src="heif.js"></script>
 <script src="heic.js"></script>
 <script src="exif.js"></script>
+<script src="canvas.js"></script>
 <script src="update-shim-before.js"></script>
 <script src="shared-core/update-notice/update-notice.js"></script>
 <script src="update-shim-after.js"></script>

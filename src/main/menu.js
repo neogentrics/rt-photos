@@ -12,7 +12,7 @@ const plain = (text) => String(text).replace(/&/g, '&&');
  * `send(command)` tells the page; `about()` shows the About box. `settings` ticks the chosen theme and look; `recent` is
  * the list of recent pictures' paths, `keep` whether one is kept, and `hasPicture` whether there is one to close.
  */
-function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, mac = false }) {
+function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, strip = false, toggleStrip, mac = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => send(id), ...extra });
   const aboutItem = { id: 'about', label: `About RT Photos ${version}`, click: about };
   const line = { type: 'separator' };
@@ -54,6 +54,7 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         { id: 'look', label: 'Look', submenu: lookItems },
         line,
         item('info', 'Picture Information', 'I', { enabled: hasPicture }),
+        { id: 'strip', label: 'Thumbnail Strip', type: 'checkbox', checked: strip, accelerator: 'T', registerAccelerator: false, click: toggleStrip },
         item('full', 'Full Screen', 'F'),
       ],
     },
