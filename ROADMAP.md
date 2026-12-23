@@ -60,7 +60,7 @@ Goal: The first official release: opens everything on the list safely, on all th
 Status: planned
 Goal: Make it nicer for every day, and show what modern phones actually save.
 
-- [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
+- [x] Offer to be the default viewer for chosen file types (moved from v1.0; File, Make Default Viewer. Windows and macOS keep the choice to themselves, so there the app takes the person to it. Not yet tried on an installed copy)
 - [x] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
 - [x] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0; HEIC with a real phone photo was tried on Windows, the rest with test pictures)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)

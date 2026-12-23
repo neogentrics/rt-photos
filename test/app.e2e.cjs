@@ -724,6 +724,16 @@ test('a phone photo’s clip is offered, plays only when asked, and stops', asyn
   assert.ok(await page.locator('#motion').isHidden());
 });
 
+test('the offer to be the default viewer opens from the menu, says what can be done, and changes nothing by itself', async (t) => {
+  const { app, page } = await launch(t);
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('default').click());
+  await page.waitForSelector('#default[open]');
+  const text = await page.textContent('#default-text');
+  assert.match(text, { win32: /Windows/, darwin: /Finder/, linux: /desktop/ }[process.platform]);
+  await page.click('#default-close');
+  assert.ok(await page.locator('#default').isHidden());
+});
+
 test('TIFF with JPEG inside is read by the window’s own decoder', async (t) => {
   for (const file of ['rgb-jpeg.tif', 'rgb-jpeg-tiles.tif']) {
     const { page } = await launch(t, formats(file));

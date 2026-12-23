@@ -39,6 +39,8 @@ body {
    looks know: dialog.shortcuts, .popover. Nothing here sets a background or a border on them with an id, which would outweigh the looks. */
 dialog.shortcuts { width: min(28em, 90%); max-height: 85vh; padding: 16px 20px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
 dialog.shortcuts h2 { margin: 0 0 8px; font-size: 1.15em; }
+dialog .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+dialog .kinds:empty { display: none; }
 dialog.shortcuts ul { margin: 4px 0 10px; }
 
 .status { padding-block: 4px; gap: 16px; min-height: 1.5em; font-size: .9em; }

@@ -498,11 +498,46 @@ for (const [id, yes] of [['ask-yes', true], ['ask-no', false]]) {
   $(id).addEventListener('click', () => { $('ask-updates').hidden = true; window.photos.updatesChoice(yes); });
 }
 
+/** The offer to be the default viewer, in words that fit this computer. Nothing changes until its button is pressed. */
+const DEFAULTS = {
+  windows: ['Windows keeps this choice to itself: its Default apps page opens on RT Photos, and you choose it for each file type there.', 'Open Default apps'],
+  'windows-portable': ['The portable copy isn’t registered with Windows. Install RT Photos first, then choose it on the Default apps page.', 'Open Default apps'],
+  finder: ['In Finder, select a picture, press Command and I, choose RT Photos under “Open with”, then press Change All. Do this once for each kind of file.', ''],
+  'linux-none': ['This copy has no entry in your desktop’s list of programs (an AppImage has none). Install the .deb or .rpm, then come back here.', ''],
+  linux: ['Tick the kinds of picture that should open in RT Photos.', 'Use RT Photos for these'],
+};
+const defaultBox = $('default');
+async function openDefault() {
+  const { way, kinds = [] } = await window.photos.defaultOffer();
+  const [text, button] = DEFAULTS[way];
+  $('default-text').textContent = text;
+  $('default-go').textContent = button;
+  $('default-go').hidden = !button;
+  $('default-result').textContent = '';
+  $('default-kinds').replaceChildren(...kinds.map(({ id, label, ticked }) => {
+    const row = document.createElement('label');
+    const box = document.createElement('input');
+    Object.assign(box, { type: 'checkbox', value: id, checked: ticked });
+    row.append(box, ` ${label}`);
+    return row;
+  }));
+  if (!defaultBox.open) defaultBox.showModal();
+}
+$('default-close').addEventListener('click', () => defaultBox.close());
+$('default-go').addEventListener('click', async () => {
+  const ids = [...defaultBox.querySelectorAll('input:checked')].map((box) => box.value);
+  const done = await window.photos.defaultSet(ids);
+  const linux = Boolean(defaultBox.querySelector('input'));
+  if (linux) $('default-result').textContent = done ? 'Done. Those kinds now open in RT Photos.' : ids.length ? 'The system didn’t take the change.' : 'Tick at least one kind.';
+});
+
 /** A menu command: the same as its button. */
 const TOPICS = { help: 'start', keys: 'keys', types: 'types' };
 function onMenu(command) {
   if (TOPICS[command]) { openHelp(TOPICS[command]); return; }
   help.close();
+  if (command === 'default') { openDefault(); return; }
+  defaultBox.close();
   const [what, value] = command.split(':');
   if (value) { chooseLook({ [what]: value }); return; }
   BUTTONS[command]?.();
@@ -514,7 +549,7 @@ const KEYS = {
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || help.open) return;
+  if (event.target.tagName === 'SELECT' || help.open || defaultBox.open) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }

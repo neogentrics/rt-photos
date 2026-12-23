@@ -10,6 +10,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
 const { pictures, clipBeside, OPENS, NOT_YET, SUPPORTED } = require('./folder');
+const defaults = require('./defaults');
+const { execFile } = require('node:child_process');
 const { menuTemplate } = require('./menu');
 const { createThumbs } = require('./thumbs');
 const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/updater');
@@ -225,6 +227,16 @@ async function readClip(id) {
   } catch { return null; }
 }
 
+// The offer to be the default viewer: worked out here, and acted on only from its button.
+const myOffer = () => defaults.offer({ platform: process.platform, packaged: app.isPackaged, env: process.env, execPath: process.execPath });
+async function makeDefault(ids) {
+  const { way } = myOffer();
+  if (way === 'windows' || way === 'windows-portable') { await shell.openExternal(defaults.windowsPage(way, app.getName())); return true; }
+  const args = way === 'linux' && Array.isArray(ids) ? defaults.xdgArgs(ids, process.execPath) : null;
+  if (!args) return false;
+  return new Promise((done) => execFile('xdg-mime', args, { timeout: 15000 }, (err) => done(!err)));
+}
+
 async function show() {
   const mine = ++turn;
   const file = list.files[list.index];
@@ -379,6 +391,8 @@ function start() {
   // The window is about to put together another page of the same picture: the time limit starts again.
   ipcMain.on('working', (event, id) => { if (id === turn && list.files[list.index]) armTimer(path.basename(list.files[list.index])); });
   ipcMain.handle('clip', (event, id) => (event.sender === win?.webContents && Number.isInteger(id) ? readClip(id) : null));
+  ipcMain.handle('default-offer', () => myOffer());
+  ipcMain.handle('default-set', (event, ids) => (event.sender === win?.webContents ? makeDefault(ids) : false));
   ipcMain.handle('strip', () => toggleStrip());
   ipcMain.handle('thumb', (event, i) => {
     const { files } = list;

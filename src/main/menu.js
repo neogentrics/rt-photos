@@ -42,6 +42,8 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         { id: 'open-recent', label: 'Open Recent', submenu: recentMenu },
         item('close', 'Close Picture', 'CmdOrCtrl+W', { enabled: hasPicture }),
         line,
+        item('default', 'Make Default Viewer…'),
+        line,
         mac ? { role: 'close', label: 'Close Window', accelerator: 'Shift+CmdOrCtrl+W' } : { role: 'quit', label: 'Exit' },
       ],
     },
