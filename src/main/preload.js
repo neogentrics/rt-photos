@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('reconFonts', {
 
 contextBridge.exposeInMainWorld('photos', {
   ready: () => ipcRenderer.invoke('ready'),
+  whatsNew: (onStart) => ipcRenderer.invoke('whats-new', onStart),
   open: () => ipcRenderer.invoke('open-dialog'),
   close: () => ipcRenderer.invoke('close-picture'),
   recentOpen: (i) => ipcRenderer.invoke('recent-open', i),

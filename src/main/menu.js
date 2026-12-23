@@ -60,7 +60,7 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
       ],
     },
     { label: '&Go', submenu: [item('previous', 'Previous Picture', 'Left'), item('next', 'Next Picture', 'Right'), line, item('page-previous', 'Previous Page', '['), item('page-next', 'Next Page', ']')] },
-    { label: '&Help', submenu: [item('help', 'RT Photos Help', 'F1'), item('keys', 'Keyboard Shortcuts', '?'), item('types', 'Supported File Types'), line, item('check-updates', 'Check for Updates…'), ...(mac ? [] : [line, aboutItem])] },
+    { label: '&Help', submenu: [item('help', 'RT Photos Help', 'F1'), item('keys', 'Keyboard Shortcuts', '?'), item('types', 'Supported File Types'), item('whatsnew', 'What’s New'), line, item('check-updates', 'Check for Updates…'), ...(mac ? [] : [line, aboutItem])] },
   ];
 }
 
