@@ -254,19 +254,26 @@ async function raster(p, id, page = 0, known = 0) {
   let made = null;
   let wrong = null;
   let pages = known;
+  let size = null;
   try {
     const got = await READERS[p.format](p.bytes, { maxPixels: p.maxPixels, page });
     pages = got.pages || 0;
-    made = canvasOf(got);
+    const canvas = canvasOf(got);
+    size = { width: canvas.width, height: canvas.height };
+    made = await window.Profile.shown(canvas, got);
   } catch (err) {
     wrong = err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged, or uses something RT Photos can’t read.`;
   }
-  if (id !== view.id) { if (made) made.width = 0; return; }
+  if (id !== view.id) {
+    if (made?.url) URL.revokeObjectURL(made.url);
+    else if (made) made.element.width = 0;
+    return;
+  }
   window.photos.shown(p.id);
   // A page that can't be read leaves the others still reachable.
   if (wrong) { problem({ ...p, message: wrong }); Object.assign(view, { source: p, page, pages: known }); pageButtons(); return; }
   Object.assign(view, { source: p, page, pages });
-  place(p, made, null, made.width, made.height);
+  place(p, made.element, made.url, size.width, size.height);
 }
 
 /** Show another page of the open picture. The time limit starts again for it. */

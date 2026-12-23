@@ -149,3 +149,12 @@ test('a file named for one kind but holding another is told by what is inside', 
   assert.strictEqual(sniff(Buffer.from('hello, I am not a picture, only some text of about this length')).format, null);
   assert.strictEqual(sniff(Buffer.alloc(100)).format, null);
 });
+
+test('a TIFF\u2019s colour profile is handed back only when it fits the picture', async () => {
+  const swapped = await Tiff.decode(read('profile-swapped.tif'), {});
+  assert.deepStrictEqual([swapped.grey, String.fromCharCode(...swapped.icc.subarray(16, 20))], [false, 'RGB ']);
+  const grey = await Tiff.decode(read('profile-grey-linear.tif'), {});
+  assert.deepStrictEqual([grey.grey, String.fromCharCode(...grey.icc.subarray(16, 20))], [true, 'GRAY']);
+  assert.strictEqual((await Tiff.decode(read('profile-damaged.tif'), {})).icc.length, 220);   // the engine is left to refuse it
+  assert.strictEqual((await Tiff.decode(read('rgb-lzw.tif'), {})).icc, undefined);
+});

@@ -62,7 +62,7 @@ Goal: Make it nicer for every day, and show what modern phones actually save.
 
 - [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
 - [x] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
-- [ ] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0)
+- [x] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0; HEIC with a real phone photo was tried on Windows, the rest with test pictures)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)
 - [x] Thumbnail strip for the open folder (moved from v1.0)
 - [x] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)

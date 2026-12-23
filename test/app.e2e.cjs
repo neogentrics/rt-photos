@@ -664,6 +664,37 @@ test('QOI, TGA, PNM and TIFF open in the window, with the right colours', async 
   }
 });
 
+test('a TIFF with a colour profile is shown in the profile’s colours', async (t) => {
+  const seen = async (file) => {
+    const { page } = await launch(t, formats(file));
+    assert.match((await until(page, file)).facts, /^TIFF, 64 × 48/, file);
+    return page.evaluate(() => {
+      const shown = document.querySelector('#stage img, #stage canvas');
+      const copy = document.createElement('canvas');
+      copy.width = 64; copy.height = 48;
+      const g = copy.getContext('2d');
+      g.drawImage(shown, 0, 0);
+      const at = (x, y) => [...g.getImageData(x, y, 1, 1).data];
+      return { tag: shown.tagName, block: at(10, 10), other: at(50, 10) };
+    });
+  };
+  // this profile exchanges red and green, so it can't be mistaken for having been left out
+  const swapped = await seen('profile-swapped.tif');
+  assert.strictEqual(swapped.tag, 'IMG');
+  assert.ok(swapped.block[1] > 150 && swapped.block[0] < 90 && swapped.other[0] > 150 && swapped.other[1] < 90, `${swapped.block} ${swapped.other}`);
+  // see-through parts stay see-through
+  const alpha = await seen('profile-alpha.tif');
+  assert.ok(near([alpha.block[3]], [128], 3) && alpha.block[1] > alpha.block[0], `${alpha.block}`);
+  // grey measured as light: 128 comes out much lighter
+  const grey = await seen('profile-grey-linear.tif');
+  assert.ok(near(grey.block.slice(0, 3), [188, 188, 188], 4), `${grey.block}`);
+  // sRGB is what the screen is told anyway, and a profile the engine can't use leaves the picture as it was read
+  for (const file of ['profile-srgb.tif', 'profile-damaged.tif']) {
+    const plain = await seen(file);
+    assert.ok(near(plain.block, [220, 30, 30, 255], 3), `${file} ${plain.block}`);
+  }
+});
+
 test('TIFF with JPEG inside is read by the window’s own decoder', async (t) => {
   for (const file of ['rgb-jpeg.tif', 'rgb-jpeg-tiles.tif']) {
     const { page } = await launch(t, formats(file));

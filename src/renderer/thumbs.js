@@ -11,8 +11,11 @@ async function shrink(source, width, height) {
 
 async function make({ bytes, format, mime, maxPixels, platform }) {
   if (window.READERS[format]) {
-    const canvas = window.canvasOf(await window.READERS[format](bytes, { maxPixels, page: 0 }));
-    return shrink(canvas, canvas.width, canvas.height);
+    const got = await window.READERS[format](bytes, { maxPixels, page: 0 });
+    const canvas = window.canvasOf(got);
+    const { width, height } = canvas;
+    const made = await window.Profile.shown(canvas, got);
+    try { return await shrink(made.element, width, height); } finally { if (made.url) URL.revokeObjectURL(made.url); }
   }
   if (format === 'heic') {
     const made = await window.Heic.open(bytes, { maxPixels, platform, stale: () => false });

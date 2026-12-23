@@ -90,68 +90,6 @@
     return text.includes('Display P3');
   };
 
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-
-  function chunk(type, data) {
-    const out = new Uint8Array(data.length + 12);
-    const view = new DataView(out.buffer);
-    view.setUint32(0, data.length);
-    for (let i = 0; i < 4; i += 1) out[4 + i] = type.charCodeAt(i);
-    out.set(data, 8);
-    let c = 0xffffffff;
-    for (let i = 4; i < data.length + 8; i += 1) c = crcTable[(c ^ out[i]) & 255] ^ (c >>> 8);
-    view.setUint32(data.length + 8, (c ^ 0xffffffff) >>> 0);
-    return out;
-  }
-
-  async function deflate(pieces) {
-    const stream = new CompressionStream('deflate');
-    const result = new Response(stream.readable).arrayBuffer();
-    const writer = stream.writable.getWriter();
-    for await (const piece of pieces) await writer.write(piece);
-    await writer.close();
-    return new Uint8Array(await result);
-  }
-
-  /** A PNG of the canvas's numbers carrying the file's own colour profile, so the engine does the colour conversion. */
-  async function withProfile(source, icc) {
-    const { width, height } = source;
-    const g = source.getContext('2d');
-    function* rows() {
-      for (let top = 0; top < height; top += 256) {
-        const { data } = g.getImageData(0, top, width, Math.min(256, height - top));
-        const lines = data.length / 4 / width;
-        const out = new Uint8Array(lines * (width * 3 + 1));
-        let o = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          if (i % (width * 4) === 0) o += 1;      // the filter byte: none
-          out[o] = data[i]; out[o + 1] = data[i + 1]; out[o + 2] = data[i + 2];
-          o += 3;
-        }
-        yield out;
-      }
-    }
-    const head = new Uint8Array(13);
-    new DataView(head.buffer).setUint32(0, width);
-    new DataView(head.buffer).setUint32(4, height);
-    head.set([8, 2], 8);
-    const profile = await deflate([icc]);
-    const iccp = new Uint8Array(profile.length + 5);
-    iccp.set([105, 99, 99, 0, 0]);                 // the name "icc", then zlib
-    iccp.set(profile, 5);
-    const png = new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('iCCP', iccp),
-      chunk('IDAT', await deflate(rows())), chunk('IEND', new Uint8Array(0))], { type: 'image/png' });
-    source.width = 0;
-    const img = new Image();
-    img.src = URL.createObjectURL(png);
-    try { await img.decode(); } catch (err) { URL.revokeObjectURL(img.src); throw err; }
-    return img;
-  }
-
   /** The finished picture as { element, width, height, url }, or null if another picture was asked for meanwhile. */
   async function open(bytes, { maxPixels, platform, stale }) {
     const picture = Heif.parse(bytes, maxPixels);
@@ -179,7 +117,7 @@
       target.width = 0;
       element = wide;
     } else if (picture.icc && !p3) {
-      element = await withProfile(target, picture.icc);
+      element = await window.Profile.apply(target, picture.icc);
     }
     if (element.tagName === 'IMG') return { element, width: element.naturalWidth, height: element.naturalHeight, url: element.src };
     return { element, width: element.width, height: element.height, url: null };

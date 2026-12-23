@@ -2,7 +2,8 @@
 // TIFF, with any number of pages: strips or tiles; 1, 2, 4, 8 or 16 bits; black-and-white, grey, palette, RGB and RGB with
 // alpha; stored plain, with PackBits, LZW, Deflate or JPEG; with or without the horizontal predictor; either byte order.
 // Written from the TIFF 6.0 specification and Adobe's notes on Deflate (Technical Note 2). Not read yet: BigTIFF, CMYK, Lab,
-// floating-point samples, CCITT fax, and the old JPEG scheme; each says so. Colour profiles are not applied.
+// floating-point samples, CCITT fax, and the old JPEG scheme; each says so. A colour profile is handed back with the
+// numbers, untouched and unread beyond its first 20 bytes; the window's engine applies it (profile.js).
 // Every number in the file is untrusted: counts and sizes are checked against the file and against the limits before any
 // memory is taken, a compressed block can only grow to the size its place in the picture gives it, and nothing loops without
 // moving forward. A page is only decoded when it is asked for.
@@ -11,6 +12,7 @@
   const DAMAGED = 'This TIFF file is damaged.';
   const MAX_PAGES = 10001;               // one over the limit on frames, so that a file over it can be refused
   const MAX_VALUES = 1 << 20;
+  const MAX_PROFILE = 4 << 20;           // a larger colour profile is not applied
   const MAX_BLOCK = 600e6;               // the most one strip or tile may unpack to (a whole 120-million-pixel picture of 8-bit colour fits)
   const SIZE = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8, 4];     // bytes in each field type
   const NAMES = { 2: 'CCITT fax compression', 3: 'CCITT fax compression', 4: 'CCITT fax compression', 6: 'the old JPEG scheme', 34712: 'JPEG 2000', 34925: 'LZMA', 50000: 'Zstandard', 50001: 'WebP', 34661: 'JBIG' };
@@ -76,6 +78,13 @@
     }
     need(pages.length > 0, DAMAGED);
     return { little, dv, pages, values };
+  }
+
+  /** The page's colour profile, if it is one that fits the picture: 'GRAY' for grey pictures, 'RGB ' for the rest. */
+  function profile(b, tags, kind) {
+    const f = tags.get(34675);
+    if (!f || (f.type !== 1 && f.type !== 7) || f.bytes < 132 || f.bytes > MAX_PROFILE || f.at + f.bytes > b.length) return null;
+    return String.fromCharCode(...b.subarray(f.at + 16, f.at + 20)) === kind ? b.slice(f.at, f.at + f.bytes) : null;
   }
 
   /** How many pages the file has. */
@@ -370,7 +379,9 @@
         }
       }
     }
-    return { width, height, rgba: out, orientation, page, pages: file.pages.length };
+    const grey = photometric === 0 || photometric === 1;
+    const icc = profile(b, tags, grey ? 'GRAY' : 'RGB ');
+    return { width, height, rgba: out, orientation, page, pages: file.pages.length, ...(icc && { icc, grey }) };
   }
 
   const api = { decode, count, PictureError };
