@@ -96,6 +96,24 @@ test('zoom, actual size, fit, rotate and full screen; the file is not changed', 
   assert.ok(await full());
   await page.keyboard.press('Escape');
   await page.waitForSelector('body:not(.full)');
+  await menuBar(app, true, 'after Esc');
+  // Every way in and out: the menu bar goes with full screen and is back afterwards, the second time too (issue #22).
+  // The toolbar is hidden in full screen, so its button is only a way in.
+  const key = (name) => () => page.keyboard.press(name);
+  const ways = {
+    F: [key('f'), key('f')],
+    F11: [key('F11'), key('F11')],
+    'the button': [() => page.click('#full'), key('Escape')],
+    'the menu': [() => choose(app, 'full'), () => choose(app, 'full')],
+  };
+  for (const [name, [enter, leave]] of Object.entries(ways)) {
+    await enter();
+    await page.waitForSelector('body.full');
+    await menuBar(app, false, `in full screen by ${name}`);
+    await leave();
+    await page.waitForSelector('body:not(.full)');
+    await menuBar(app, true, `after ${name}`);
+  }
   assert.deepStrictEqual(fs.readFileSync(file), before);
 });
 
@@ -335,6 +353,16 @@ test('closing the window with a picture open leaves nothing running that touches
   });
   assert.deepStrictEqual(errors, []);
 });
+
+/** Waits for the menu bar to be shown or not. A Mac's menu bar is the system's own, so there is nothing to ask there. */
+async function menuBar(app, wanted, when) {
+  if (process.platform === 'darwin') return;
+  const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMenuBarVisible());
+  for (let tries = 0; tries < 100 && (await shown()) !== wanted; tries += 1) await new Promise((done) => setTimeout(done, 50));
+  // Once more after a moment: what hides it may run after the page has heard of the change.
+  await new Promise((done) => setTimeout(done, 300));
+  assert.strictEqual(await shown(), wanted, `menu bar ${wanted ? 'missing' : 'showing'} ${when}`);
+}
 
 const choose = (app, id) => app.evaluate(({ Menu }, item) => Menu.getApplicationMenu().getMenuItemById(item).click(), id);
 

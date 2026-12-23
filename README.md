@@ -2,7 +2,7 @@
 
 One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Works offline, no telemetry; it checks for new versions only if you say it may.
 
-**Status: alpha.** Downloads for Windows, Linux and macOS are on the [releases page](https://github.com/neogentrics/rt-photos/releases). Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
+**Version 1.0.** Downloads for Windows, Linux (`.deb`, `.rpm` for Fedora, AppImage) and macOS are on the [releases page](https://github.com/neogentrics/rt-photos/releases). Windows: 10 version 22H2 (build 19045) or later, 64-bit; Windows Server is not supported. Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
 
 RT Photos is part of the RT Essentials family, with RT Calculator and RT Media Player.
 

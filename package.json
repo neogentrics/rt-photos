@@ -1,7 +1,7 @@
 {
   "name": "rt-photos",
   "productName": "RT Photos",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "One safe picture viewer that works on your own computer.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -20,7 +20,7 @@
     "predist:win:legacy": "node scripts/no-winshell.cjs",
     "dist:win": "electron-builder --win --x64 --publish never",
     "dist:win:legacy": "electron-builder --config build/legacy.config.cjs --win nsis --x64 --publish never",
-    "dist:linux": "electron-builder --linux deb AppImage --x64 --publish never -c.productName=RT-Photos",
+    "dist:linux": "electron-builder --linux deb AppImage rpm --x64 --publish never -c.productName=RT-Photos",
     "dist:linux:legacy": "electron-builder --config build/legacy.config.cjs --linux deb --x64 --publish never",
     "dist:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
     "dist:mac:legacy": "electron-builder --config build/legacy.config.cjs --mac dmg --arm64 --x64 --publish never"
@@ -100,7 +100,8 @@
     "linux": {
       "target": [
         "deb",
-        "AppImage"
+        "AppImage",
+        "rpm"
       ],
       "icon": "build/icon.png",
       "executableName": "rt-photos",
@@ -124,6 +125,16 @@
     "deb": {
       "afterInstall": "build/linux-after-install.sh",
       "packageName": "rt-photos"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "rpm": {
+      "packageName": "rt-photos",
+      "afterInstall": "build/linux-after-install.sh",
+      "fpm": [
+        "--rpm-rpmbuild-define=_build_id_links none"
+      ]
     }
   },
   "overrides": {
@@ -154,6 +165,9 @@
           }
         }
       }
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
     }
   },
   "dependencies": {
