@@ -35,6 +35,7 @@
   <button type="button" class="tb-btn" id="actual" title="Actual size (1)">100%</button>
   <button type="button" class="tb-btn" id="rotate-left" aria-label="Rotate left" title="Rotate left (Shift+R). The file is not changed."><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
   <button type="button" class="tb-btn" id="rotate-right" aria-label="Rotate right" title="Rotate right (R). The file is not changed."><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <button type="button" class="tb-btn" id="info" aria-pressed="false" aria-controls="info-panel" aria-label="Picture information" title="Picture information (I)" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>
   <button type="button" class="tb-btn" id="full" title="Full screen (F)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span>Full screen</span></button>
   <button type="button" class="tb-btn first-pick" id="theme-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="theme-menu" title="Theme and look"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Theme</span></button>
 </header>
@@ -45,6 +46,11 @@
     <button type="button" class="tb-btn tb-primary" id="ask-yes">Yes, check</button>
     <button type="button" class="tb-btn" id="ask-no">No</button>
   </div>
+  <aside class="info-panel popover page" id="info-panel" aria-labelledby="info-title" hidden>
+    <h2 id="info-title">Picture information</h2>
+    <dl id="info-list"></dl>
+    <button type="button" class="tb-btn" id="info-close">Close</button>
+  </aside>
   <div class="message popover page" id="message">
     <h2 id="message-title">No picture open</h2>
     <p id="message-text" role="status">Press Open, or drop a picture on this window.</p>
@@ -82,6 +88,7 @@
       <p>Press <strong>Open</strong>, or drop a picture on the window. The arrows step through the other pictures in the same folder.</p>
       <p>The mouse wheel zooms, and a picture larger than the window can be dragged. <strong>Fit</strong> shows it whole; <strong>100%</strong> shows its real size.</p>
       <p>Rotating turns only what you see. RT Photos never changes a picture file.</p>
+      <p>The <strong>ⓘ</strong> button (or <strong>I</strong>) shows the size and date and, if the camera wrote them, the camera, its settings and where the picture was taken. All of it is read on this computer.</p>
       <p><strong>File, Open Recent</strong> lists the last ten pictures you opened. The list stays on this computer; you can clear it or turn it off there.</p>
     </section>
     <section data-page="keys" hidden>
@@ -96,6 +103,7 @@
         <tr><th scope="row">Fit to window</th><td>0</td></tr>
         <tr><th scope="row">Actual size</th><td>1</td></tr>
         <tr><th scope="row">Rotate right or left</th><td>R or Shift+R</td></tr>
+        <tr><th scope="row">Picture information</th><td>I</td></tr>
         <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
         <tr><th scope="row">Help</th><td>F1</td></tr>
         <tr><th scope="row">This list</th><td>?</td></tr>
@@ -131,6 +139,7 @@
 <script src="tiff.js"></script>
 <script src="heif.js"></script>
 <script src="heic.js"></script>
+<script src="exif.js"></script>
 <script src="update-shim-before.js"></script>
 <script src="shared-core/update-notice/update-notice.js"></script>
 <script src="update-shim-after.js"></script>

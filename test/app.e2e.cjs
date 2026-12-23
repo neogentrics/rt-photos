@@ -272,10 +272,10 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   };
   await transparency('no-preference');
   await page.click('#theme-button');
-  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('help').show(); document.getElementById('ask-updates').hidden = false; });
+  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('help').show(); document.getElementById('ask-updates').hidden = false; document.getElementById('info-panel').hidden = false; });
   const surfaces = {
     'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
-    'help': '#help', 'update question': '#ask-updates', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
+    'help': '#help', 'update question': '#ask-updates', 'information panel': '#info-panel', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
   };
   const read = (theme, look) => page.evaluate(([th, l, sels]) => {
     const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
@@ -896,4 +896,28 @@ test('a theme and a look chosen in the View menu are applied, ticked and remembe
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
   const saved = JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
   assert.deepStrictEqual([saved.theme, saved.look], ['light', 'glass']);
+});
+
+test('the information panel shows what the file and its camera say, and follows the picture', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'exif-'));
+  const jpeg = fs.readFileSync(path.join(folder, 'a.jpg'));
+  fs.writeFileSync(path.join(dir, '1-camera.jpg'), require('./exif-block.cjs').intoJpeg(jpeg));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(dir, '2-plain.png'));
+  const { app, page } = await launch(t, path.join(dir, '1-camera.jpg'));
+  await until(page, '1-camera.jpg');
+  assert.ok(await page.locator('#info-panel').isHidden());
+  await page.keyboard.press('i');
+  const panel = () => page.textContent('#info-list');
+  for (const fact of ['1-camera.jpg', '64 × 48 pixels', '2025-06-01 12:34', 'Testcam One', '1/125 s, f/2.8, ISO 200, 35 mm', '29.42410, -98.49360']) assert.ok((await panel()).includes(fact), fact);
+  await page.keyboard.press('ArrowRight');
+  await until(page, '2-plain.png');
+  assert.ok((await panel()).includes('2-plain.png'));
+  assert.ok(!(await panel()).includes('Testcam'));
+  await choose(app, 'info');
+  await page.waitForSelector('#info-panel', { state: 'hidden' });
+  await page.click('#info');
+  await page.waitForSelector('#info-panel', { state: 'visible' });
+  await choose(app, 'close');
+  await page.waitForSelector('#info-panel', { state: 'hidden' });
+  assert.ok(await page.locator('#info').isHidden());
 });

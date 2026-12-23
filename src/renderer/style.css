@@ -77,3 +77,10 @@ dialog.help nav .tb-btn { justify-content: flex-start; text-align: left; }
   .help-pages { padding-left: 16px; }
 }
 dialog.help h2:focus-visible { outline: none; }
+
+.info-panel.popover { position: absolute; top: 12px; right: 12px; z-index: 3; width: min(20em, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; box-sizing: border-box; padding: 12px 14px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); cursor: auto; }
+.info-panel h2 { margin: 0 0 8px; font-size: 1.05em; }
+.info-panel dl { margin: 0 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: .93em; }
+.info-panel dt { font-weight: 600; }
+.info-panel dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+body.full .info-panel { display: none; }

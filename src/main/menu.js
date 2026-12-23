@@ -53,6 +53,7 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         { id: 'theme', label: 'Theme', submenu: [theme('auto', 'Auto (system)'), line, ...groups] },
         { id: 'look', label: 'Look', submenu: lookItems },
         line,
+        item('info', 'Picture Information', 'I', { enabled: hasPicture }),
         item('full', 'Full Screen', 'F'),
       ],
     },

@@ -186,7 +186,7 @@ async function read(file) {
   const bytes = await fs.promises.readFile(file);
   const info = sniff(bytes);
   const problem = refusal(info, limits);
-  return problem ? { problem } : { bytes, info };
+  return problem ? { problem } : { bytes, info, size: stat.size, modified: stat.mtimeMs };
 }
 
 async function show() {
@@ -207,7 +207,7 @@ async function show() {
   }
   const { format, label, mime, width, height } = result.info;
   guard(name);
-  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, maxPixels: limits.pixels });
+  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, size: result.size, modified: result.modified, maxPixels: limits.pixels });
 }
 
 async function open(file) {

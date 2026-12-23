@@ -15,6 +15,42 @@ function clear() {
   delete document.documentElement.dataset.shown;
 }
 
+/** What the panel shows about the open picture: from the file itself, and what its camera wrote in it. */
+let about = null;
+let infoWanted = false;
+function sizeText(bytes) {
+  if (bytes < 1024) return `${bytes} bytes`;
+  return bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+}
+function showInfo() {
+  const rows = [];
+  if (about) {
+    const { name, label, size, modified, exif } = about;
+    rows.push(['Name', name], ['Kind', label]);
+    if (view.img && about.format !== 'svg') rows.push(['Dimensions', `${view.width} × ${view.height} pixels`]);
+    rows.push(['File size', sizeText(size)], ['File changed', new Date(modified).toLocaleString()]);
+    for (const [key, title] of [['taken', 'Taken'], ['camera', 'Camera'], ['lens', 'Lens'], ['settings', 'Settings'], ['location', 'Location'], ['altitude', 'Altitude']]) {
+      if (exif[key]) rows.push([title, exif[key]]);
+    }
+  }
+  // Text from the file goes in as text, never as markup
+  $('info-list').replaceChildren(...rows.flatMap(([title, value]) => {
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent = title;
+    dd.textContent = value;
+    return [dt, dd];
+  }));
+  $('info').hidden = !about;
+  $('info-panel').hidden = !(about && infoWanted);
+  $('info').setAttribute('aria-pressed', String(!$('info-panel').hidden));
+}
+function toggleInfo(on = !infoWanted) { infoWanted = on; showInfo(); }
+/** The facts are taken out as the picture arrives, so the file's bytes need not be kept for them. */
+function noteAbout(p) {
+  about = { name: p.name, format: p.format, label: p.label, size: p.size, modified: p.modified, exif: window.Exif.read(p.bytes, p.format) };
+}
+
 /** The buttons that turn the pages of a picture that has several, shown only for one that does. */
 function pageButtons() {
   for (const id of ['page-previous', 'page-next']) $(id).hidden = !(view.pages > 1);
@@ -71,6 +107,8 @@ function closed() {
   $('name').textContent = '';
   $('position').textContent = '';
   empty = true;
+  about = null;
+  showInfo();
   showStart();
   document.documentElement.dataset.shown = 'nothing';
 }
@@ -79,6 +117,8 @@ function problem(p) {
   view.id += 1;
   empty = false;
   clear();
+  about = null;
+  showInfo();
   where(p);
   say('This picture can’t be opened', p.message);
   document.documentElement.dataset.shown = 'problem';
@@ -132,6 +172,7 @@ function place(p, element, url, width, height) {
   $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${width} × ${height}${view.pages > 1 ? `, page ${view.page + 1} of ${view.pages}` : ''}`;
   pageButtons();
   draw();
+  showInfo();
   document.documentElement.dataset.shown = 'picture';
 }
 
@@ -214,6 +255,7 @@ async function picture(p) {
   empty = false;
   clear();
   Object.assign(view, { source: null, page: 0, pages: 0 });
+  noteAbout(p);
   pageButtons();
   where(p);
   $('message').hidden = true;
@@ -304,7 +346,9 @@ const BUTTONS = {
   'rotate-left': () => rotate(-90),
   'rotate-right': () => rotate(90),
   full: () => window.photos.fullScreen(!isFull),
+  info: () => toggleInfo(),
 };
+$('info-close').addEventListener('click', () => toggleInfo(false));
 for (const [id, act] of Object.entries(BUTTONS)) $(id).addEventListener('click', act);
 
 /** The list of kinds, from the app's own table, and a line of it on the empty window. */
@@ -369,7 +413,7 @@ function onMenu(command) {
 
 const KEYS = {
   '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
-  0: 'fit', 1: 'actual', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+  0: 'fit', 1: 'actual', i: 'info', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
@@ -384,6 +428,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 stage.addEventListener('wheel', (event) => {
+  if (event.target.closest('.info-panel, .message')) return;     // these scroll themselves
   event.preventDefault();
   const box = stage.getBoundingClientRect();
   zoom(Math.exp(-event.deltaY * 0.002), event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
@@ -391,7 +436,7 @@ stage.addEventListener('wheel', (event) => {
 
 let from = null;
 stage.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || !view.img || event.target.closest('.ask')) return;
+  if (event.button !== 0 || !view.img || event.target.closest('.ask, .info-panel')) return;
   from = { x: event.clientX - view.x, y: event.clientY - view.y };
   stage.setPointerCapture(event.pointerId);
 });
