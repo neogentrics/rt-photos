@@ -1,7 +1,7 @@
 {
   "source": "neogentrics/recon-theme",
-  "tag": "v0.7.0",
-  "commit": "ab2aefab436e4a5c694f8d46ccd312dbc9cf85e1",
+  "tag": "v0.7.1",
+  "commit": "95fdda852d3d738afd53acbbb691d9264064fad2",
   "into": "src/renderer/shared",
   "pieces": {
     "theme": {
@@ -33,7 +33,7 @@
         "fonts-folder.mjs": "bc8d7698a6e695a506b7af310bafbde80fafcddfce1f02b6e392f183b607e650",
         "fonts-user.js": "83531c556e68c7593bae0c73467939ff7d233ade16265fae09291c3e3829af34",
         "fonts.css": "52053a6f72a33258f2bc4abb7c6d6d139991ff3df1660644339dc78b333f46d4",
-        "fonts.json": "4417fbd7eb8306540c9a3d1f8ec7cd87d2a062a7f423c057e4cdb5f00036ecb1"
+        "fonts.json": "25ecdb236d86377eb8f7766697ba4750a0365e72ea9ce66211d7b4839874c945"
       }
     },
     "font-atkinson-hyperlegible-next": {
@@ -91,5 +91,5 @@
       }
     }
   },
-  "hash": "a1f669d157ad583ea5a2252350fa220f215105d4546d3b28ae1d43d41069ed78"
+  "hash": "8d2914d509f20746b93dc195e4063364c21284604fbf8fd202b0cfe1c1a53b32"
 }
