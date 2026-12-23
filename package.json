@@ -47,6 +47,7 @@
       "src/**/*",
       "build/icon.png",
       "package.json",
+      "CHANGELOG.md",
       "LICENSE",
       "THIRD_PARTY_NOTICES.md"
     ],

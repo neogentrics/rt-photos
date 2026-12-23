@@ -15,6 +15,7 @@ const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/upda
 const feed = require('./update-feed');
 const { refusePortable } = require('../renderer/shared-core/system-check/system-check');
 const migrate = require('./migrate');
+const { due } = require('../renderer/shared-core/whats-new-notes/notes');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
@@ -58,6 +59,23 @@ const themeList = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name
 const MAX_RECENT = 10;
 const keepsRecent = () => readSettings().keepRecent !== false;
 const recentFile = () => path.join(app.getPath('userData'), 'recent.json');
+// The version last seen, for the What's new window. In its own file, like the recent list: an update must not rewrite the settings.
+const seenFile = () => path.join(app.getPath('userData'), 'seen.json');
+let fresh = false;              // no settings and nothing seen when the app started: a first run, not an update
+function whatsNew(onStart) {
+  let changelog = '';
+  try { changelog = fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { /* nothing to show */ }
+  let seen = '';
+  try { seen = String(JSON.parse(fs.readFileSync(seenFile(), 'utf8')).version || ''); } catch { /* none yet */ }
+  const { notes, remember } = due({ changelog, current: app.getVersion(), seen, fresh, onStart });
+  if (remember) {
+    try {
+      fs.mkdirSync(path.dirname(seenFile()), { recursive: true });
+      fs.writeFileSync(seenFile(), JSON.stringify({ version: remember }));
+    } catch { /* shown again next time */ }
+  }
+  return { version: app.getVersion(), notes };
+}
 function recentFiles() {
   if (!keepsRecent()) return [];
   try {
@@ -299,6 +317,7 @@ function smoke() {
 
 function start() {
   migrate.copyOldSettings(oldData(), app.getPath('userData'));
+  fresh = !fs.existsSync(settingsFile()) && !fs.existsSync(seenFile());
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     // file:/// only: a file address with a server name would go out to that server.
     done({ cancel: !(/^(file:\/\/\/(?!\/)|blob:|data:|devtools:)/i.test(details.url) || feed.mayFetch(details)) });
@@ -307,6 +326,7 @@ function start() {
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
   buildMenu();
 
+  ipcMain.handle('whats-new', (event, onStart) => (event.sender === win?.webContents ? whatsNew(onStart === true) : null));
   ipcMain.handle('ready', () => {
     ready = true;
     const state = { themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
