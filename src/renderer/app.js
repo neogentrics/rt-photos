@@ -531,13 +531,25 @@ $('default-go').addEventListener('click', async () => {
   if (linux) $('default-result').textContent = done ? 'Done. Those kinds now open in RT Photos.' : ids.length ? 'The system didn’t take the change.' : 'Tick at least one kind.';
 });
 
+// What changed: once after an update, and from Help at any time. The window is the suite's one (recon-core).
+const news = window.RTWhatsNew.create({
+  openOnline: () => window.photos.openReleases(),
+  onBuilt: (box) => { for (const button of box.querySelectorAll('button')) button.classList.add('tb-btn'); },      // as ours are styled
+});
+async function showWhatsNew(onStart) {
+  const got = await window.photos.whatsNew(onStart);
+  if (got && (got.notes || !onStart)) news.show({ heading: `What’s new in RT Photos ${got.version}`, entries: got.notes?.entries ?? [] });
+}
+
 /** A menu command: the same as its button. */
 const TOPICS = { help: 'start', keys: 'keys', types: 'types' };
 function onMenu(command) {
   if (TOPICS[command]) { openHelp(TOPICS[command]); return; }
   help.close();
   if (command === 'default') { openDefault(); return; }
+  if (command === 'whatsnew') { showWhatsNew(false); return; }
   defaultBox.close();
+  document.getElementById('whatsNew')?.close();
   const [what, value] = command.split(':');
   if (value) { chooseLook({ [what]: value }); return; }
   BUTTONS[command]?.();
@@ -549,7 +561,7 @@ const KEYS = {
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || help.open || defaultBox.open) return;
+  if (event.target.tagName === 'SELECT' || help.open || defaultBox.open || document.getElementById('whatsNew')?.open) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
@@ -603,6 +615,7 @@ window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: 
   setFolder(folder);
   setRecent(before);
   $('ask-updates').hidden = !askUpdates;
+  if (!askUpdates) showWhatsNew(true);       // never over the first question
   platform = system;
   setUpTypes(types);
   try { await setUpLooks({ themes, looks, fonts }, settings); } catch (err) { console.error('The theme could not be set up:', err); }

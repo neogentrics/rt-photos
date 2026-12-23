@@ -1052,3 +1052,29 @@ test('the thumbnail strip shows the folder, goes to a picture, and survives its 
     await gone;
   }
 });
+
+test('What’s new opens once after an update, and from Help at any time', async (t) => {
+  const { app, page } = await launch(t);
+  const isOpen = () => page.evaluate(() => Boolean(document.getElementById('whatsNew')?.open));
+  assert.strictEqual(await isOpen(), false, 'nothing on a first run');
+  await page.click('#ask-no');
+  // as if the copy run last had been 1.0.0
+  const data = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  fs.writeFileSync(path.join(data, 'seen.json'), JSON.stringify({ version: '1.0.0' }));
+  const settings = fs.readFileSync(path.join(data, 'settings.json'), 'utf8');
+  await page.reload();
+  await page.waitForSelector('#whatsNew[open]');
+  const text = await page.textContent('#whatsNew');
+  assert.match(text, new RegExp(`What’s new in RT Photos ${require('../package.json').version}`));
+  assert.match(text, /A help centre/);
+  assert.match(text, /Theme picker fixed/);
+  assert.doesNotMatch(text, /The first release/);
+  assert.strictEqual(fs.readFileSync(path.join(data, 'settings.json'), 'utf8'), settings, 'the settings are not rewritten');
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await isOpen(), false);
+  await page.reload();
+  await page.waitForSelector('html[data-ready="1"]');
+  assert.strictEqual(await isOpen(), false, 'only once');
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('whatsnew').click());
+  await page.waitForSelector('#whatsNew[open]');
+});
