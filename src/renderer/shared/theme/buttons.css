@@ -5,7 +5,8 @@
    theme and every look, Solid included, without a colour being picked by hand: the hue comes from --desk (or --btn-base, if
    set) and the lightness from the surface's colour-scheme, which theme.css and brand.js already set on every panel.
 
-   The main button (.tb-primary, .big-btn) keeps the theme's accent. High Contrast and forced colours are left alone.
+   The main button (.tb-primary, .big-btn) keeps the theme's accent. Forced colours are left alone, and High Contrast has no
+   colours or finish here: its buttons are black with a white line round every one (last rule).
    test/looks/looks.e2e.cjs measures each button against what's behind it (3:1) and its words on it. */
 
 @media screen and (forced-colors: none) {
@@ -72,5 +73,22 @@
     /* a round button's rim and centre are crystal.css's: only the icon's colour is set here, to go with the centre */
     .tb-btn.tb-round:not(.tb-play, :disabled), .speak-bar .tb-btn:not(.tb-primary, .speak-play, :disabled):has(> svg:only-child) { background-color: transparent; }
     .tb-btn.tb-play:not(:disabled), .speak-bar .tb-btn.speak-play:not(:disabled) { color: light-dark(#ffffff, oklch(from var(--accent-fill, var(--accent)) 0.2 0.04 h)); background-color: transparent; }
+  }
+
+  /* High Contrast: a white line round every button, and a filled one for what is on. Until v0.7.2 the icon buttons on a bar had no edge at
+     all there. The words stay the theme's own, and the focus ring still wins. */
+  :root:root[data-theme="contrast"] {
+    .tb-btn:not(.tb-primary),
+    .big-btn,
+    .seg button,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary, .mode-tab),
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.quiet) {
+      border: 1px solid var(--chrome-border);
+    }
+    .tb-btn:not(.tb-primary):disabled,
+    &:where([data-app="story-tracker"]) :is(.room-header, .library-bar) :is(.bar-button:not(.in-menu), .bar-primary):disabled,
+    &:where([data-app="story-tracker"]) :is(.column-actions, .format-bar, .page-find, .dialog-actions, .prefs-foot) button:not(.quiet):disabled { border-style: dashed; }
+    .tb-btn[aria-pressed="true"]:not(.tb-primary, :disabled),
+    &:where([data-app="story-tracker"]) .format-bar button[aria-pressed="true"]:not(:disabled) { background: var(--text); color: var(--page); }
   }
 }

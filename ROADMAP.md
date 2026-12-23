@@ -245,6 +245,7 @@ Goal: A big build: everything in one app.
 - 2026-12-08: Added recon-theme v0.5.0 to v0.3 (the next release must carry it), and the two owner ideas "Open in Recon Photos" and link-all to Later ideas. Plans only.
 - 2026-12-09: Added v1.7, cut out a background without AI (idea from Rahat, via the owner). Proposed; plans only.
 - 2026-12-23: 1.0.1 fixes the menu bar after full screen (#22), adds the Fedora .rpm and the shared system check, and takes libfuse2 out of what the AppImage needs. Theme picker (#24) waits for recon-theme 0.7.2; Help centre (#23) and menu entries (#26) are planned for 1.1.
+- 2026-12-23: 1.0.2 takes recon-theme 0.7.2, which fixes the Theme picker layout (#24) and makes the looks visible.
 - 2026-12-09: Upscaling made explicit: classic enlarge in v1.5, model-based enlarge stays in v2.5.
 - 2026-12-09: Owner moved the default-viewer offer, thumbnail strip and info panel from v1.0 to v1.1, so the first official release comes sooner.
 - 2026-12-16: Owner asked for a metadata editor and scrubber in the apps that edit files; added to v1.5 (recorded only, bugs come first).
