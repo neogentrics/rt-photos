@@ -58,7 +58,7 @@ jobs:
           tag="v$(node -p "require('./package.json').version")"
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then echo "the tag and package.json disagree"; exit 1; fi
           if gh release view "$tag" >/dev/null 2>&1; then echo "a release or draft for $tag is already there"; exit 1; fi
-          (cd dist && sha256sum *.exe *.deb *.AppImage *.dmg > SHA256SUMS.txt && for f in RT-Photos-Portable-*.exe; do sha256sum "$f" > "$f.sha256"; done)
+          (cd dist && sha256sum *.exe *.deb *.rpm *.AppImage *.dmg > SHA256SUMS.txt && for f in RT-Photos-Portable-*.exe; do sha256sum "$f" > "$f.sha256"; done)
           pre=""; case "$tag" in *-*) pre="--prerelease";; esac
-          gh release create "$tag" dist/*.exe dist/*.deb dist/*.AppImage dist/*.dmg dist/*.sha256 dist/SHA256SUMS.txt dist/alpha*.yml dist/latest*.yml dist/legacy*.yml dist/*.blockmap --draft $pre --target "$GITHUB_SHA" \
+          gh release create "$tag" dist/*.exe dist/*.deb dist/*.rpm dist/*.AppImage dist/*.dmg dist/*.sha256 dist/SHA256SUMS.txt dist/alpha*.yml dist/latest*.yml dist/legacy*.yml dist/*.blockmap --draft $pre --target "$GITHUB_SHA" \
             --title "RT Photos ${tag#v}" --notes-file "docs/releases/$tag.md"

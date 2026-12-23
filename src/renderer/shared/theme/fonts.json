@@ -49,6 +49,27 @@
           "weight": "200 800",
           "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
         }
+      ],
+      "native": [
+        {
+          "file": "atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Variable.ttf",
+          "format": "truetype",
+          "weight": "200 800",
+          "variable": true,
+          "axes": "wght"
+        },
+        {
+          "file": "atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
       ]
     },
     {
@@ -80,6 +101,27 @@
           "weight": "100 900",
           "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
         }
+      ],
+      "native": [
+        {
+          "file": "lexend/Lexend-Variable.ttf",
+          "format": "truetype",
+          "weight": "100 900",
+          "variable": true,
+          "axes": "wght"
+        },
+        {
+          "file": "lexend/Lexend-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "lexend/Lexend-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
       ]
     },
     {
@@ -109,6 +151,20 @@
           "subset": "latin",
           "weight": "700",
           "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "opendyslexic/OpenDyslexic-Regular.otf",
+          "format": "opentype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "opendyslexic/OpenDyslexic-Bold.otf",
+          "format": "opentype",
+          "weight": "700",
+          "variable": false
         }
       ]
     },
@@ -140,6 +196,27 @@
           "weight": "100 900",
           "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
         }
+      ],
+      "native": [
+        {
+          "file": "inter/Inter-Variable.ttf",
+          "format": "truetype",
+          "weight": "100 900",
+          "variable": true,
+          "axes": "opsz, wght"
+        },
+        {
+          "file": "inter/Inter-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "inter/Inter-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
       ]
     },
     {
@@ -169,6 +246,27 @@
           "subset": "latin",
           "weight": "200 900",
           "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+        }
+      ],
+      "native": [
+        {
+          "file": "literata/Literata-Variable.ttf",
+          "format": "truetype",
+          "weight": "200 900",
+          "variable": true,
+          "axes": "opsz, wght"
+        },
+        {
+          "file": "literata/Literata-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "literata/Literata-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
         }
       ]
     },
@@ -200,7 +298,30 @@
           "weight": "100 800",
           "range": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
         }
+      ],
+      "native": [
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Variable.ttf",
+          "format": "truetype",
+          "weight": "100 800",
+          "variable": true,
+          "axes": "wght"
+        },
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Regular.ttf",
+          "format": "truetype",
+          "weight": "400",
+          "variable": false
+        },
+        {
+          "file": "jetbrains-mono/JetBrainsMono-Bold.ttf",
+          "format": "truetype",
+          "weight": "700",
+          "variable": false
+        }
       ]
     }
-  ]
+  ],
+  "nativeNote": "For apps that cannot read woff2 (Avalonia, other desktop toolkits). Each family's files are in fonts-native/<id>/. The static Regular (400) and Bold (700) files are in the groups fonts-native (all families) and font-native-<id> (one). Avalonia ignores a variable font's weight axis, so use the static files there; the variable files (variable: true) are in the separate group fonts-native-variable, for toolkits that do apply the axis. A web or Electron app that takes only woff2 pulls none of these. Upright styles only. All are under the SIL Open Font License 1.1: keep the licence file beside the fonts.",
+  "nativeBudgetKB": 4500
 }

@@ -13,6 +13,7 @@ const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
 const { menuTemplate } = require('./menu');
 const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/updater');
 const feed = require('./update-feed');
+const { refusePortable } = require('../renderer/shared-core/system-check/system-check');
 const migrate = require('./migrate');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
@@ -64,6 +65,7 @@ const updater = new Updater((status) => win?.webContents.send('update', status),
   owner: feed.OWNER,
   repo: feed.REPO,
   userAgent: 'RTPhotos',
+  appName: 'RT Photos',
   disableEnv: ['RPHOTOS_DISABLE_UPDATES'],
   configure: feed.configure(require('../../package.json').updateChannel),
 });
@@ -78,7 +80,8 @@ async function checkForUpdates(asked) {
   if (!asked) { updater.start(); return; }        // the first look after 8 seconds, then every 6 hours; nothing when not installed
   const say = (message) => win && dialog.showMessageBox(win, { type: 'info', title: 'Check for Updates', message });
   const status = await updater.check({ silent: false });
-  if (status.state === 'current') say(`RT Photos ${app.getVersion()} is the newest version.`);
+  if (status.state === 'unsupported') say(status.message);
+  else if (status.state === 'current') say(`RT Photos ${app.getVersion()} is the newest version.`);
   else if (status.state === 'error') say('RT Photos couldn’t reach GitHub to check. Try again later.');
   else if (status.state === 'downloading') say(`Version ${status.version} is downloading. When it is ready, the card at the bottom of the window offers Restart to update.`);
 }
@@ -187,12 +190,10 @@ function createWindow() {
     ready = false;
     win = null;
   });
-  // Full screen is for the picture: the menu bar goes too, and comes back.
+  // Electron takes the menu bar away in full screen and puts it back afterwards (a Mac does the same itself). Leave it to
+  // that: hiding it here as well made Windows remember "hidden" as how it was, and the bar never came back (issue #22).
   for (const [event, on] of [['enter-full-screen', true], ['leave-full-screen', false]]) {
-    win.on(event, () => {
-      win.setMenuBarVisibility(!on);
-      win.webContents.send('full-screen', on);
-    });
+    win.on(event, () => win.webContents.send('full-screen', on));
   }
   win.webContents.on('render-process-gone', () => {
     stopGuard();
@@ -295,7 +296,10 @@ app.on('open-file', (event, file) => {
   if (win) open(file); else waiting = file;
 });
 
-if (!app.requestSingleInstanceLock()) {
+// A portable file on an unsupported Windows says why and closes; an installed copy is never stopped at start.
+if (refusePortable({ app, dialog, name: 'RT Photos' })) {
+  // closing
+} else if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   waiting = fileArgument(process.argv, process.cwd());

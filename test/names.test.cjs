@@ -51,7 +51,10 @@ test('the new names are the ones the build uses', () => {
   assert.match(pkg.repository.url, /neogentrics\/rt-photos/);
   assert.match(pkg.scripts['dist:linux'], /productName=RT-Photos/);
   assert.strictEqual(pkg.build.nsis.include, undefined, 'no installer page that tells people to uninstall the old app');
-  assert.ok(!fs.existsSync(path.join(ROOT, 'build', 'installer.nsh')));
+  // The one thing added to the installer is the shared system check: still no page of its own.
+  const nsh = fs.readFileSync(path.join(ROOT, 'build', 'installer.nsh'), 'utf8');
+  assert.match(nsh, /reconSystemCheck/);
+  assert.doesNotMatch(nsh, /MUI_PAGE|customWelcomePage|customUnWelcomePage|MessageBox/);
   assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'releases', `v${pkg.version}.md`)), 'release notes for this version');
 });
 

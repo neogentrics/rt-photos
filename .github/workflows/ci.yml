@@ -20,6 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
+    # The Windows runner is Windows Server, which the app does not support; its own tests have to get past that.
+    env:
+      RECON_SYSTEM_CHECK: skip
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +52,10 @@ jobs:
     name: Windows installer and portable file
     runs-on: windows-latest
     timeout-minutes: 30
+    # The runner is Windows Server, which is not supported: the installs below are told they are on a supported Windows 10.
+    env:
+      RECON_TEST_WINDOWS_BUILD: '19045'
+      RECON_TEST_WINDOWS_TYPE: Client
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -80,6 +87,25 @@ jobs:
             dist-legacy/legacy*.yml
           if-no-files-found: error
           retention-days: 14
+      # The real block first (this runner is a server), then a made-up old Windows.
+      - name: The installers and portable file turn an unsupported Windows away
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $files = @((Get-Item dist/RT-Photos-Setup-*.exe), (Get-Item dist-legacy/*-Setup-*.exe))
+          $portable = (Get-Item dist/RT-Photos-Portable-*.exe).FullName
+          $env:RECON_SYSTEM_CHECK_QUIET = '1'
+          foreach ($case in @(@('', '', 'this runner, a server'), @('19044', 'Client', 'Windows 10 21H2'))) {
+            $env:RECON_TEST_WINDOWS_BUILD = $case[0]; $env:RECON_TEST_WINDOWS_TYPE = $case[1]
+            foreach ($setup in $files) {
+              $install = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+              if ($install.ExitCode -ne 1633) { throw "on $($case[2]) $($setup.Name) said $($install.ExitCode), not 1633" }
+            }
+            if (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter '*Photos.exe' -ErrorAction SilentlyContinue) { throw "on $($case[2]) the app was installed anyway" }
+            $run = Start-Process $portable -ArgumentList '--smoke' -Wait -PassThru
+            if ($run.ExitCode -ne 1633) { throw "on $($case[2]) the portable file said $($run.ExitCode), not 1633" }
+            Write-Host "turned away: $($case[2])"
+          }
       # Installed the way a person installs it, then used by the same tests as the app run from source.
       - name: The installer installs, and the installed app works with the sandbox on
         shell: pwsh
@@ -143,6 +169,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # electron-builder makes the .rpm with rpmbuild
+      - run: sudo apt-get update && sudo apt-get install -y rpm
       - run: npm run dist:linux
       # The second build, for people who already have the old app installed: same package name and folder, new code (build/legacy.config.cjs)
       - run: npm run dist:linux:legacy
@@ -152,6 +180,7 @@ jobs:
           name: rt-photos-linux
           path: |
             dist/*.deb
+            dist/*.rpm
             dist/*.AppImage
             dist/*.AppImage.blockmap
             dist/alpha*-linux.yml
@@ -188,6 +217,10 @@ jobs:
           test -n "$file" || { ls dist; exit 1; }
           chmod +x "$file"
           APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a "$file" --smoke "$PWD/test/pictures/a.jpg"
+      # A clean Fedora, with nothing added by hand: the .rpm brings what it needs, and the AppImage runs without libfuse2.
+      - name: On a clean Fedora the .rpm installs and runs, and so does the AppImage
+        timeout-minutes: 15
+        run: docker run --rm --privileged -v "$PWD:/repo:ro" fedora:latest bash /repo/scripts/ci-fedora.sh
       # A hard gate: the previous version, installed, then updated in place by the legacy package with apt (what it proves is in the script)
       - name: An old install is updated in place, and both builds work side by side
         timeout-minutes: 20
