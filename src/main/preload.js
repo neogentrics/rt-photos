@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('photos', {
   recentOpen: (i) => ipcRenderer.invoke('recent-open', i),
   recentClear: () => ipcRenderer.invoke('recent-clear'),
   recentKeep: (on_) => ipcRenderer.invoke('recent-keep', on_),
+  clip: (id) => ipcRenderer.invoke('clip', id),
   toggleStrip: () => ipcRenderer.invoke('strip'),
   thumb: (i) => ipcRenderer.invoke('thumb', i),
   go: (i) => ipcRenderer.invoke('go', i),

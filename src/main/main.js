@@ -9,7 +9,7 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require('e
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
-const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
+const { pictures, clipBeside, OPENS, NOT_YET, SUPPORTED } = require('./folder');
 const { menuTemplate } = require('./menu');
 const { createThumbs } = require('./thumbs');
 const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/updater');
@@ -214,6 +214,17 @@ function toggleStrip() {
   win?.webContents.send('strip', on);
 }
 
+// The clip that belongs to the picture on screen. The page asks for it by the picture's number and never names a file.
+let beside = { id: 0, clip: null };
+async function readClip(id) {
+  if (id !== turn || id !== beside.id || !beside.clip) return null;
+  try {
+    const stat = await fs.promises.stat(beside.clip);
+    if (!stat.isFile() || stat.size > limits.fileBytes) return null;
+    return await fs.promises.readFile(beside.clip);
+  } catch { return null; }
+}
+
 async function show() {
   const mine = ++turn;
   const file = list.files[list.index];
@@ -231,8 +242,11 @@ async function show() {
     return;
   }
   const { format, label, mime, width, height } = result.info;
+  const clip = await clipBeside(file);
+  if (mine !== turn || !win) return;
+  beside = { id: mine, clip };
   guard(name);
-  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, size: result.size, modified: result.modified, maxPixels: limits.pixels });
+  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, size: result.size, modified: result.modified, maxPixels: limits.pixels, clip: clip !== null });
 }
 
 async function open(file) {
@@ -364,6 +378,7 @@ function start() {
   ipcMain.on('shown', (event, id) => { if (id === turn) clearTimeout(timer); });
   // The window is about to put together another page of the same picture: the time limit starts again.
   ipcMain.on('working', (event, id) => { if (id === turn && list.files[list.index]) armTimer(path.basename(list.files[list.index])); });
+  ipcMain.handle('clip', (event, id) => (event.sender === win?.webContents && Number.isInteger(id) ? readClip(id) : null));
   ipcMain.handle('strip', () => toggleStrip());
   ipcMain.handle('thumb', (event, i) => {
     const { files } = list;

@@ -695,6 +695,35 @@ test('a TIFF with a colour profile is shown in the profile’s colours', async (
   }
 });
 
+test('a phone photo’s clip is offered, plays only when asked, and stops', async (t) => {
+  const motion = (name) => path.join(__dirname, 'motion', name);
+  for (const file of ['motion.jpg', 'IMG_0001.JPG']) {
+    const { page } = await launch(t, motion(file));
+    await until(page, file);
+    assert.ok(await page.locator('#motion').isVisible(), file);
+    assert.strictEqual(await page.locator('#stage video').count(), 0, 'nothing plays by itself');
+    await page.keyboard.press('p');
+    // the picture is red and the clip is blue: what the player shows says the clip is really being decoded
+    await page.waitForFunction(() => document.querySelector('#stage video')?.currentTime > 0.2);
+    const colour = await page.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 8; c.height = 8;
+      const g = c.getContext('2d');
+      g.drawImage(document.querySelector('#stage video'), 0, 0, 8, 8);
+      return [...g.getImageData(4, 4, 1, 1).data];
+    });
+    assert.ok(colour[2] > 150 && colour[0] < 90, `${file} ${colour}`);
+    await page.waitForSelector('#stage video', { state: 'detached' });           // it ends by itself
+    await page.click('#motion');
+    await page.waitForSelector('#stage video', { state: 'attached' });
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.locator('#stage video').count(), 0);
+  }
+  const { page } = await launch(t, motion('still.jpg'));
+  await until(page, 'still.jpg');
+  assert.ok(await page.locator('#motion').isHidden());
+});
+
 test('TIFF with JPEG inside is read by the window’s own decoder', async (t) => {
   for (const file of ['rgb-jpeg.tif', 'rgb-jpeg-tiles.tif']) {
     const { page } = await launch(t, formats(file));

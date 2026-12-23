@@ -7,12 +7,68 @@ const view = { img: null, url: null, width: 0, height: 0, scale: 1, x: 0, y: 0, 
 const MAX_SCALE = 32;
 
 function clear() {
+  dropClip();
   view.img?.remove();
   if (view.img?.tagName === 'CANVAS') view.img.width = 0;      // give its memory back now
   if (view.url) URL.revokeObjectURL(view.url);
   Object.assign(view, { img: null, url: null, x: 0, y: 0, turn: 0, fitted: true });
   for (const id of ['facts', 'zoom']) $(id).textContent = '';
   delete document.documentElement.dataset.shown;
+}
+
+// A phone photo's short clip, played only when asked for: from inside the photo, or the file beside it (Live Photos).
+const motion = { source: null, video: null, url: null, asking: false };
+function stopClip() {
+  motion.video?.pause();
+  motion.video?.remove();
+  if (motion.url) URL.revokeObjectURL(motion.url);
+  Object.assign(motion, { video: null, url: null });
+  stage.classList.remove('playing');
+  $('motion').textContent = 'Play clip';
+}
+function dropClip() {
+  stopClip();
+  Object.assign(motion, { source: null, asking: false });
+  $('motion-box').hidden = true;
+}
+function offerClip(p) {
+  const inside = p.format === 'jpeg' || p.format === 'heic' ? window.Motion.find(p.bytes) : null;
+  if (inside) motion.source = async () => p.bytes.subarray(inside.start, inside.end);
+  else if (p.clip) motion.source = () => window.photos.clip(p.id);
+  $('motion').disabled = false;
+  $('motion-box').hidden = !motion.source;
+}
+function clipFailed() {
+  stopClip();
+  $('motion').textContent = 'This computer can’t play the clip';
+  $('motion').disabled = true;
+}
+/** Plays the clip over the picture; a second press stops it. */
+async function playClip() {
+  if (motion.video) { stopClip(); return; }
+  if (!motion.source || motion.asking || $('motion').disabled) return;
+  const source = motion.source;
+  motion.asking = true;
+  const bytes = await source();
+  if (motion.source !== source) return;                      // another picture by now
+  motion.asking = false;
+  if (!bytes) { clipFailed(); return; }
+  const video = document.createElement('video');
+  video.className = 'clip';
+  video.setAttribute('aria-label', 'The photo’s clip');
+  motion.url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }));
+  video.src = motion.url;
+  video.onended = stopClip;
+  video.onclick = stopClip;
+  video.onerror = () => { if (motion.video === video) clipFailed(); };
+  motion.video = video;
+  // turned as the picture has been turned
+  const sideways = Math.abs(view.turn) % 180 === 90;
+  Object.assign(video.style, { width: `${sideways ? stage.clientHeight : stage.clientWidth}px`, height: `${sideways ? stage.clientWidth : stage.clientHeight}px`, transform: `translate(-50%, -50%) rotate(${view.turn}deg)` });
+  stage.classList.add('playing');
+  stage.append(video);
+  $('motion').textContent = 'Stop';
+  video.play().catch(() => { if (motion.video === video) clipFailed(); });
 }
 
 /** What the panel shows about the open picture: from the file itself, and what its camera wrote in it. */
@@ -229,6 +285,7 @@ function place(p, element, url, width, height) {
   if (element.tagName === 'IMG') Object.assign(element, { width, height, alt: p.name, draggable: false });
   else { element.setAttribute('role', 'img'); element.setAttribute('aria-label', p.name); }
   stage.append(element);
+  offerClip(p);
   $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${width} × ${height}${view.pages > 1 ? `, page ${view.page + 1} of ${view.pages}` : ''}`;
   pageButtons();
   draw();
@@ -386,6 +443,7 @@ const BUTTONS = {
   'rotate-right': () => rotate(90),
   full: () => window.photos.fullScreen(!isFull),
   info: () => toggleInfo(),
+  motion: () => playClip(),
 };
 $('info-close').addEventListener('click', () => toggleInfo(false));
 for (const [id, act] of Object.entries(BUTTONS)) $(id).addEventListener('click', act);
@@ -452,7 +510,7 @@ function onMenu(command) {
 
 const KEYS = {
   '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
-  0: 'fit', 1: 'actual', i: 'info', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+  0: 'fit', 1: 'actual', i: 'info', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
@@ -461,6 +519,7 @@ document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Escape' && motion.video) { stopClip(); return; }
   if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
   if (event.key === 't' || event.key === 'T') { event.preventDefault(); window.photos.toggleStrip(); return; }
   const act = KEYS[event.key];
@@ -476,7 +535,7 @@ stage.addEventListener('wheel', (event) => {
 
 let from = null;
 stage.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0 || !view.img || event.target.closest('.ask, .info-panel')) return;
+  if (event.button !== 0 || !view.img || event.target.closest('.ask, .info-panel, .motion, video')) return;
   from = { x: event.clientX - view.x, y: event.clientY - view.y };
   stage.setPointerCapture(event.pointerId);
 });

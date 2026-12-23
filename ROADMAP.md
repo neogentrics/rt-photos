@@ -68,8 +68,8 @@ Goal: Make it nicer for every day, and show what modern phones actually save.
 - [x] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
 - [ ] HDR gain maps in PNG and iPhone HEIC
-- [ ] Android motion photos: play the short clip
-- [ ] iPhone Live Photos: pair the picture with its clip
+- [x] Android motion photos: play the short clip (tested with made-up files; not yet with a real phone photo)
+- [x] iPhone Live Photos: pair the picture with its clip (tested with made-up files; an HEVC clip needs the computer's decoder)
 - [ ] Bursts shown as one stack
 - [x] Help centre (issue #23)
 - [x] Close Picture, recent pictures, Theme and Look in the menus (issue #26)

@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark" data-tone="dark" data-surface="solid" data-colors="normal">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RT Photos</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
@@ -41,6 +41,7 @@
 </header>
 <div class="popover theme-menu" id="theme-menu" role="dialog" aria-label="Theme and look" hidden></div>
 <main id="stage">
+  <div class="popover motion" id="motion-box" hidden><button type="button" class="tb-btn" id="motion" title="Play the photo’s clip (P)">Play clip</button></div>
   <div class="ask popover" id="ask-updates" role="group" aria-labelledby="ask-text" hidden>
     <p id="ask-text">May RT Photos check GitHub for new versions when it starts? Recommended: fixes for picture decoders are security fixes. Nothing about you or your pictures is sent, and nothing is installed by itself.</p>
     <button type="button" class="tb-btn tb-primary" id="ask-yes">Yes, check</button>
@@ -108,6 +109,7 @@
         <tr><th scope="row">Rotate right or left</th><td>R or Shift+R</td></tr>
         <tr><th scope="row">Picture information</th><td>I</td></tr>
         <tr><th scope="row">Thumbnail strip</th><td>T</td></tr>
+        <tr><th scope="row">Play a phone photo’s clip</th><td>P; Esc stops it</td></tr>
         <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
         <tr><th scope="row">Help</th><td>F1</td></tr>
         <tr><th scope="row">This list</th><td>?</td></tr>
@@ -132,6 +134,7 @@
     <section data-page="trouble" hidden>
       <h3>If a picture won’t open</h3>
       <p>The message on screen says why. The usual reasons: the file is damaged, it is a kind not supported yet (see File types), or it is larger than the safety limit.</p>
+      <p>A phone photo with a clip has a <strong>Play clip</strong> button. If the clip can’t be played, this computer has no decoder for its kind of video (often HEVC).</p>
       <p><strong>HEIC</strong> photos need your computer’s own HEVC decoder. RT Photos doesn’t include one, and the message says what your system needs.</p>
     </section>
   </div>
@@ -146,6 +149,7 @@
 <script src="heic.js"></script>
 <script src="exif.js"></script>
 <script src="canvas.js"></script>
+<script src="motion.js"></script>
 <script src="update-shim-before.js"></script>
 <script src="shared-core/update-notice/update-notice.js"></script>
 <script src="update-shim-after.js"></script>

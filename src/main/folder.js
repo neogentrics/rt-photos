@@ -29,4 +29,22 @@ async function pictures(file) {
   return { files: names.map((n) => path.join(dir, n)), index: names.indexOf(own) };
 }
 
-module.exports = { pictures, OPENS, NOT_YET, SUPPORTED };
+// An iPhone's Live Photo arrives as two files of one name: the picture and a few seconds of film. A larger film beside a
+// picture of the same name is more likely a film with its cover, so it is left alone.
+const CLIP_BYTES = 40 * 1048576;
+
+/** The short clip that belongs to this picture, or null. */
+async function clipBeside(file, most = CLIP_BYTES) {
+  if (!/\.(jpe?g|heic|heif)$/i.test(file)) return null;
+  const stem = (name) => name.slice(0, -path.extname(name).length).toLowerCase();
+  const want = stem(path.basename(file));
+  try {
+    const found = (await fs.readdir(path.dirname(file))).find((n) => /\.(mov|mp4)$/i.test(n) && stem(n) === want);
+    if (!found) return null;
+    const clip = path.join(path.dirname(file), found);
+    const stat = await fs.stat(clip);
+    return stat.isFile() && stat.size <= most ? clip : null;
+  } catch { return null; }
+}
+
+module.exports = { pictures, clipBeside, OPENS, NOT_YET, SUPPORTED };
