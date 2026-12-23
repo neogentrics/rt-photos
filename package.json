@@ -112,7 +112,28 @@
         "entry": {
           "Name": "RT Photos"
         }
-      }
+      },
+      "mimeTypes": [
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/avif",
+        "image/jxl",
+        "image/bmp",
+        "image/vnd.microsoft.icon",
+        "image/svg+xml",
+        "image/heic",
+        "image/heif",
+        "image/tiff",
+        "image/qoi",
+        "image/x-tga",
+        "image/x-portable-pixmap",
+        "image/x-portable-graymap",
+        "image/x-portable-bitmap",
+        "image/x-portable-anymap",
+        "image/x-portable-arbitrarymap"
+      ]
     },
     "mac": {
       "target": "dmg",
@@ -120,7 +141,45 @@
       "category": "public.app-category.photography",
       "identity": null,
       "hardenedRuntime": false,
-      "artifactName": "RT-Photos-${version}-mac-${arch}.${ext}"
+      "artifactName": "RT-Photos-${version}-mac-${arch}.${ext}",
+      "fileAssociations": [
+        {
+          "ext": [
+            "jpg",
+            "jpeg",
+            "jpe",
+            "jfif",
+            "png",
+            "apng",
+            "gif",
+            "webp",
+            "avif",
+            "jxl",
+            "bmp",
+            "dib",
+            "ico",
+            "cur",
+            "svg",
+            "heic",
+            "heif",
+            "tif",
+            "tiff",
+            "qoi",
+            "tga",
+            "icb",
+            "vda",
+            "vst",
+            "pbm",
+            "pgm",
+            "ppm",
+            "pnm",
+            "pam"
+          ],
+          "name": "Picture",
+          "role": "Viewer",
+          "rank": "Alternate"
+        }
+      ]
     },
     "deb": {
       "afterInstall": "build/linux-after-install.sh",

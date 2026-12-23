@@ -18,7 +18,7 @@ const migrate = require('./migrate');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const SMOKE = process.argv.includes('--smoke');
 
 // Nothing resolves, except the few GitHub hosts the updater reaches after the person said yes (update-feed.js).
@@ -226,7 +226,9 @@ async function open(file) {
 function fileArgument(argv, cwd) {
   const args = argv.slice(1).filter((a) => !a.startsWith('-'));
   if (!app.isPackaged) args.shift();     // the app's own folder
-  return args[0] ? path.resolve(cwd, args[0]) : null;
+  if (!args[0]) return null;
+  if (!/^file:/i.test(args[0])) return path.resolve(cwd, args[0]);
+  try { return fileURLToPath(args[0]); } catch { return null; }
 }
 
 async function choose() {

@@ -120,6 +120,15 @@ jobs:
             if (-not (Test-Path (Join-Path $app.DirectoryName $f))) { throw "$f was not installed" }
           }
           if (Get-ChildItem $app.DirectoryName -Recurse -Filter 'elevate.exe') { throw 'elevate.exe was installed' }
+          # Listed under "Open with" and in Default Apps, and nobody's default because of it
+          foreach ($ext in 'jpg', 'png', 'heic') {
+            $with = (Get-Item "HKCU:/Software/Classes/.$ext/OpenWithProgids").Property
+            if ($with -notcontains 'com.recontowers.rtphotos.picture') { throw "$ext does not list RT Photos under Open with" }
+            if ((Get-ItemProperty "HKCU:/Software/Classes/.$ext").'(default)' -eq 'com.recontowers.rtphotos.picture') { throw "the installer made itself the default for $ext" }
+          }
+          if (-not (Get-ItemProperty 'HKCU:/Software/RegisteredApplications').'RT Photos') { throw 'RT Photos is not in Default Apps' }
+          $open = (Get-ItemProperty 'HKCU:/Software/Classes/com.recontowers.rtphotos.picture/shell/open/command').'(default)'
+          if ($open -ne "`"$($app.FullName)`" `"%1`"") { throw "Open with would run $open" }
           # NSIS makes these itself now that electron-builder's calls to the WinShell plug-in are taken out
           foreach ($link in (Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/RT Photos.lnk'), (Join-Path ([Environment]::GetFolderPath('Desktop')) 'RT Photos.lnk')) {
             if (-not (Test-Path $link)) { throw "the shortcut $link was not made" }
@@ -150,6 +159,8 @@ jobs:
             if (Test-Path $link) { throw "the shortcut $link was left behind" }
           }
           if (Test-Path (Join-Path $dir 'RT Photos.exe')) { throw 'the app was left behind' }
+          if (Test-Path 'HKCU:/Software/Classes/com.recontowers.rtphotos.picture') { throw 'the file type entry was left behind' }
+          if ((Get-Item 'HKCU:/Software/Classes/.jpg/OpenWithProgids' -ErrorAction SilentlyContinue).Property -contains 'com.recontowers.rtphotos.picture') { throw 'Open with still lists RT Photos' }
       # A hard gate: the published 0.1.0-alpha.1 installer, then the legacy installer over it (what it proves is in the script)
       - name: An old install is updated in place, and both builds work side by side
         shell: pwsh
