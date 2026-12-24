@@ -1204,3 +1204,35 @@ test('a slideshow moves through the folder, passes a damaged picture, and ends w
   await new Promise((done) => setTimeout(done, 3500));
   assert.strictEqual(await page.textContent('#name'), '3.png');
 });
+
+test('the Open box starts beside the picture on screen, and every box closes on a click outside it', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await app.evaluate(({ dialog }) => { dialog.showOpenDialog = async (win, options) => { globalThis.asked = options.defaultPath; return { canceled: true, filePaths: [] }; }; });
+  await page.click('#open');
+  await page.waitForTimeout(200);
+  assert.strictEqual(await app.evaluate(() => globalThis.asked), folder);
+  for (const id of ['help', 'save', 'default']) {
+    await page.evaluate((i) => document.getElementById(i).showModal(), id);
+    await page.mouse.click(3, 3);
+    await page.waitForFunction((i) => !document.getElementById(i).open, id, { timeout: 5000 });
+  }
+});
+
+test('every button on screen changes when the pointer is over it', async (t) => {
+  const { page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await page.keyboard.press('t');
+  await page.waitForSelector('#strip-list button');
+  const look = (el) => { const c = getComputedStyle(el); return [c.backgroundColor, c.backgroundImage, c.boxShadow, c.borderColor, c.color, c.filter, c.transform, c.opacity, c.outlineStyle].join('|'); };
+  const flat = [];
+  for (const button of await page.locator('button:visible').all()) {
+    await page.mouse.move(500, 300);
+    await page.waitForTimeout(250);
+    const before = await button.evaluate(look);
+    await button.hover();
+    await page.waitForTimeout(250);
+    if (before === await button.evaluate(look)) flat.push(await button.evaluate((el) => el.id || el.className || el.textContent));
+  }
+  assert.deepStrictEqual(flat, []);
+});

@@ -131,7 +131,7 @@ function buildMenu() {
       type: 'info',
       title: 'About RT Photos',
       message: `RT Photos ${version}`,
-      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
+      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy Recon Towers Software.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
     }),
     version,
     themes: themeList('themes'),
@@ -330,7 +330,10 @@ function fileArgument(argv, cwd) {
 }
 
 async function choose() {
+  // The Open box starts beside the picture on screen.
+  const here = list.files[list.index];
   const picked = await dialog.showOpenDialog(win, {
+    ...(here ? { defaultPath: path.dirname(here) } : {}),
     properties: ['openFile'],
     filters: [{ name: 'Pictures', extensions: SUPPORTED }, { name: 'All files', extensions: ['*'] }],
   });
