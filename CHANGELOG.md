@@ -2,32 +2,27 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-24
+
+### In short
+- **More file kinds.** Camera RAW previews, Photoshop, Krita and other artist files.
+- **Save a copy** as JPEG, PNG or WebP (Ctrl+S), copy a picture, and a slideshow (S).
+- **Know your picture.** Information panel (I), thumbnail strip (T), recent pictures.
+- **Help** with topics (F1), and RT Photos is in your system’s “Open with” list.
 
 ### Added
-- A thumbnail strip for the folder (T), off until asked for.
-- Colour profiles in TIFF files are applied.
-- A Play clip button for motion photos and Live Photos. Nothing plays by itself.
-- File, Make Default Viewer.
 - Camera RAW files (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others), showing the preview the camera stored.
 - Photoshop PSD and PSB, Krita, OpenRaster, Sketch and Procreate files, showing their flattened picture.
 - Mac icons (ICNS), Radiance HDR, OpenEXR and DDS.
 - File, Save a Copy As: JPEG, PNG or WebP, turned as shown, full size or smaller. The original is never changed.
 - Copy Picture, and a slideshow of the folder.
-
-## [1.1.0] - 2026-12-23
-
-### In short
-- **A help centre.** Help with topics, sized to the window.
-- **Picture information.** Size, date, camera and location, read on your computer (press I).
-- **Recent pictures.** Open Recent and Close Picture are in the File menu.
-- **Open with.** RT Photos is in your system’s “Open with” list.
-
-### Added
-- A help centre with topics: getting started, keys, file types, looks, privacy and troubleshooting.
+- A thumbnail strip for the folder (T), off until asked for.
 - An information panel: size, date, camera, settings and location from the picture’s own notes.
+- A help centre with topics: getting started, keys, file types, looks, privacy and troubleshooting.
 - Recent pictures, Close Picture, and Theme and Look in the menus. The recent list can be cleared or turned off.
-- RT Photos in the “Open with” list of Windows, Linux and macOS, without taking over any file type.
+- A Play clip button for motion photos and Live Photos. Nothing plays by itself.
+- Colour profiles in TIFF files are applied.
+- RT Photos in the “Open with” list of Windows, Linux and macOS, and File, Make Default Viewer.
 - This window.
 
 ## [1.0.2] - 2026-12-23

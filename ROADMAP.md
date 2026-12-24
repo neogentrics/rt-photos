@@ -57,7 +57,7 @@ Goal: The first official release: opens everything on the list safely, on all th
 - [x] A `.sha256` beside the Windows portable file; a portable copy knows it is one and doesn't update itself
 
 ## v1.1 | Comforts and phone photos
-Status: planned
+Status: released in 1.2.0 (24 December); the unticked items follow in a later version
 Goal: Make it nicer for every day, and show what modern phones actually save.
 
 - [x] Offer to be the default viewer for chosen file types (moved from v1.0; File, Make Default Viewer. Windows and macOS keep the choice to themselves, so there the app takes the person to it. Not yet tried on an installed copy)
@@ -75,7 +75,7 @@ Goal: Make it nicer for every day, and show what modern phones actually save.
 - [x] Close Picture, recent pictures, Theme and Look in the menus (issue #26)
 
 ## v1.2 | Camera and artist files
-Status: being built
+Status: released in 1.2.0 (24 December); the unticked items follow in a later version
 Goal: See inside the big files without the big programs.
 
 - [~] Camera RAW preview (CR2, CR3, NEF, NRW, ARW, DNG, RAF, ORF, RW2, PEF, SRW): the largest JPEG the camera stored in the file, the right way up (built and tested with made-up files; not yet with any real camera's file)
@@ -253,3 +253,4 @@ Goal: A big build: everything in one app.
 - 2026-12-22: Owner rule: every app updates like RT Markdown Reader. 0.2.0-alpha.2 takes recon-core's shared updater: after the yes, installed copies download in the background and offer Restart to update. Old installs keep their folder (their own update file); phasing the old folder out is a later release: move while the app is closed, roll back on failure, shortcuts re-pointed (not in 1.0).
 - 2026-12-22: 0.2.0-alpha.2 also takes recon-theme v0.7.0 (owner: every app in its very next update): the shared picker replaces our theme menu (colours, look and typeface separate), six bundled open typefaces, add-your-own font, backdrop and picker style sheets. The full-window screens need no class=screen here: the window is one viewer. Not in this release: the Customize Theme panel.
 - 2026-12-22: Owner tried the alpha 2 installer over an old alpha on a real Windows computer: it updated in place and kept his settings, and a real HEIC phone photo opened. Code signing is not a release blocker for any app until the certificate is bought in January. The owner will use the Linux, macOS and screen-reader checks and real TIFF/QOI/TGA/PNM files after release. 1.0.0 goes out with the update files for Mac and the old-install Linux package added to the release.
+- 2026-12-24: 1.1 and 1.2 released together as 1.2.0 (owner: finish the features and move on; hand tests do not hold releases). Saving a copy (from 1.5), the slideshow and copy to the clipboard (from 1.6) came with it.
