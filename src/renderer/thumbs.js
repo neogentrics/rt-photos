@@ -10,6 +10,7 @@ async function shrink(source, width, height) {
 }
 
 async function make({ bytes, format, mime, maxPixels, platform }) {
+  if (window.Embedded.KINDS.has(format)) ({ bytes, mime } = await window.Embedded.open(bytes, format));
   if (window.READERS[format]) {
     const got = await window.READERS[format](bytes, { maxPixels, page: 0 });
     const canvas = window.canvasOf(got);

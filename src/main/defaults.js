@@ -10,6 +10,9 @@ const KINDS = [
   ['avif', 'AVIF', ['image/avif']], ['jxl', 'JPEG XL', ['image/jxl']], ['heic', 'HEIC', ['image/heic', 'image/heif']],
   ['tiff', 'TIFF', ['image/tiff']], ['bmp', 'BMP', ['image/bmp']], ['ico', 'Icon', ['image/vnd.microsoft.icon']], ['svg', 'SVG', ['image/svg+xml']],
   ['other', 'QOI, TGA and PNM', ['image/qoi', 'image/x-tga', 'image/x-portable-pixmap', 'image/x-portable-graymap', 'image/x-portable-bitmap', 'image/x-portable-anymap', 'image/x-portable-arbitrarymap']],
+  ['raw', 'Camera RAW', ['image/x-canon-cr2', 'image/x-canon-cr3', 'image/x-nikon-nef', 'image/x-nikon-nrw', 'image/x-sony-arw', 'image/x-adobe-dng', 'image/x-fuji-raf', 'image/x-olympus-orf', 'image/x-panasonic-rw2', 'image/x-pentax-pef', 'image/x-samsung-srw']],
+  ['art', 'Photoshop, Krita and OpenRaster', ['image/vnd.adobe.photoshop', 'image/openraster', 'application/x-krita']],
+  ['games', 'Mac icons, HDR, EXR and DDS', ['image/x-icns', 'image/vnd.radiance', 'image/x-exr', 'image/vnd-ms.dds']],
 ];
 const TICKED = ['jpeg', 'png', 'gif', 'webp', 'avif', 'heic', 'tiff', 'bmp'];
 

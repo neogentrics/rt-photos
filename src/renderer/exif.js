@@ -113,7 +113,7 @@
   /** The TIFF block holding the Exif in a file of the given kind, or null. */
   function block(b, format) {
     const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    if (format === 'tiff') return b;
+    if (format === 'tiff' || (format === 'raw' && b[0] === b[1] && (b[0] === 0x49 || b[0] === 0x4d))) return b;
     if (format === 'jpeg') {
       // Segment by segment up to the picture data
       for (let at = 2; at + 4 <= b.length && b[at] === 0xff;) {

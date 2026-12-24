@@ -9,6 +9,9 @@ const OPENS = [
   ['WebP', ['webp']], ['AVIF', ['avif']], ['JPEG XL', ['jxl']], ['BMP', ['bmp', 'dib']], ['Icon', ['ico']], ['Cursor', ['cur']],
   ['SVG', ['svg']], ['HEIC, with this computer’s HEVC decoder', ['heic', 'heif']],
   ['TIFF, also with several pages', ['tif', 'tiff']], ['QOI', ['qoi']], ['TGA', ['tga', 'icb', 'vda', 'vst']], ['PNM, meaning PBM, PGM, PPM and PAM', ['pbm', 'pgm', 'ppm', 'pnm', 'pam']],
+  ['Camera RAW: the preview the camera stored in it', ['cr2', 'cr3', 'nef', 'nrw', 'arw', 'dng', 'raf', 'orf', 'rw2', 'pef', 'srw']],
+  ['Photoshop, the flattened picture', ['psd', 'psb']], ['Krita and OpenRaster, the flattened picture', ['kra', 'ora']],
+  ['Sketch and Procreate, their preview', ['sketch', 'procreate']], ['Mac icon', ['icns']], ['Radiance HDR and OpenEXR', ['hdr', 'exr']], ['DDS', ['dds']],
 ];
 const NOT_YET = [['TIFF in the BigTIFF form, or with CMYK, fax or old-JPEG data', ['tif', 'tiff']], ['PFM (floating-point PNM)', ['pfm']]];
 const SUPPORTED = OPENS.flatMap(([, extensions]) => extensions);

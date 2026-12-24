@@ -19,11 +19,16 @@ const FORMATS = {
   heic: ['HEIC', 'image/heic'],
   // These are read by the window's own readers (renderer/raster.js and the files beside it), not by Chromium.
   tiff: ['TIFF', 'image/tiff'], qoi: ['QOI', 'image/qoi'], tga: ['TGA', 'image/x-tga'], pnm: ['PNM', 'image/x-portable-anymap'],
+  psd: ['Photoshop', 'image/vnd.adobe.photoshop'], dds: ['DDS', 'image/vnd-ms.dds'], hdr: ['Radiance HDR', 'image/vnd.radiance'], exr: ['OpenEXR', 'image/x-exr'],
+  // These carry a ready-made picture, which is taken out and shown (renderer/embedded.js).
+  raw: ['Camera RAW preview', 'image/x-dcraw'], ora: ['OpenRaster', 'image/openraster'], kra: ['Krita', 'application/x-krita'],
+  sketch: ['Sketch preview', 'application/zip'], procreate: ['Procreate preview', 'application/zip'], icns: ['Mac icon', 'image/x-icns'],
   // Recognised so the message can say what they are. No MIME type: they are not opened.
-  bigtiff: ['BigTIFF'], pfm: ['PFM (floating-point PNM)'], psd: ['Photoshop (PSD)'], svgz: ['Compressed SVG'],
+  bigtiff: ['BigTIFF'], pfm: ['PFM (floating-point PNM)'], svgz: ['Compressed SVG'],
 };
 
 const { header: tgaHeader } = require('../renderer/tga.js');
+const { zipKind } = require('../renderer/embedded.js');
 
 const ascii = (b, at, length) => b.toString('latin1', at, at + length);
 
@@ -229,6 +234,40 @@ function tiff(b) {
   return { ...best, frames: Math.max(frames, 1) };
 }
 
+const psd = (b) => ({ width: b.readUInt32BE(18), height: b.readUInt32BE(14) });
+const dds = (b) => ({ width: b.readUInt32LE(16), height: b.readUInt32LE(12) });
+
+/** A TIFF-shaped camera file (NEF, ARW, DNG, PEF, SRW): it says so in its own lists of fields, or in those beneath them. */
+function isRawTiff(b) {
+  if (b.length < 8) return false;
+  const little = b[0] === 0x49;
+  const u16 = (at) => (little ? b.readUInt16LE(at) : b.readUInt16BE(at));
+  const u32 = (at) => (little ? b.readUInt32LE(at) : b.readUInt32BE(at));
+  const seen = new Set();
+  const todo = [u32(4)];
+  while (todo.length && seen.size < 32) {
+    const at = todo.pop();
+    if (!at || seen.has(at) || at + 2 > b.length) continue;
+    seen.add(at);
+    const n = u16(at);
+    if (at + 2 + n * 12 + 4 > b.length) continue;
+    for (let i = 0; i < n; i += 1) {
+      const e = at + 2 + i * 12;
+      const tag = u16(e);
+      const value = u16(e + 2) === 3 ? u16(e + 8) : u32(e + 8);
+      // DNGVersion; sensor data (CFA or linear raw); the makers' own packings; the lists beneath.
+      if (tag === 50706 || (tag === 262 && (value === 32803 || value === 34892)) || (tag === 259 && [32767, 34713, 65535].includes(value))) return true;
+      if (tag === 330) {
+        const count = u32(e + 4);
+        if (count === 1) todo.push(value);
+        else for (let k = 0; k < Math.min(count, 8) && value + 4 * k + 4 <= b.length; k += 1) todo.push(u32(value + 4 * k));
+      }
+    }
+    todo.push(u32(at + 2 + n * 12));
+  }
+  return false;
+}
+
 /** True when the first thing in the text, after any prologue and comments, is an <svg> element. */
 function isSvg(b) {
   const head = b.subarray(0, 64 * 1024);
@@ -259,6 +298,7 @@ function identify(b) {
     const end = Math.min(b.readUInt32BE(0), b.length, 256);
     const brands = [ascii(b, 8, 4)];
     for (let at = 16; at + 4 <= end; at += 4) brands.push(ascii(b, at, 4));
+    if (brands.includes('crx ')) return ['raw'];
     if (brands.some((x) => x === 'avif' || x === 'avis')) return ['avif', avifSize];
     if (brands.some((x) => ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'].includes(x))) return ['heic', avifSize];
     return [null];
@@ -267,12 +307,21 @@ function identify(b) {
   // An icon says how many pictures it holds. A plain true-colour TGA begins with the same four bytes as a cursor, and says none there.
   if (b.length >= 6 && start('00000100') && b.readUInt16LE(4) > 0) return ['ico', ico];
   if (b.length >= 6 && start('00000200') && b.readUInt16LE(4) > 0) return ['cur', ico];
+  // Camera files. Canon's, Olympus's, Panasonic's and Fuji's begin in their own way; the others look like a TIFF inside.
+  if (start('49492a00') && ascii(b, 8, 2) === 'CR') return ['raw'];
+  if (['IIRO', 'IIRS', 'MMOR', 'IIU\0'].includes(ascii(b, 0, 4)) || ascii(b, 0, 15) === 'FUJIFILMCCD-RAW') return ['raw'];
+  if ((start('49492a00') || start('4d4d002a')) && isRawTiff(b)) return ['raw'];
   if (start('49492a00') || start('4d4d002a')) return ['tiff', tiff];
   if (start('49492b00') || start('4d4d002b')) return ['bigtiff'];
   if (ascii(b, 0, 4) === 'qoif') return ['qoi', qoi];
   if (/^P[1-7][\s#]/.test(ascii(b, 0, 3))) return ['pnm', pnm];
   if (/^P[fF][\s#]/.test(ascii(b, 0, 3))) return ['pfm'];
-  if (ascii(b, 0, 4) === '8BPS') return ['psd'];
+  if (ascii(b, 0, 4) === '8BPS') return ['psd', psd];
+  if (ascii(b, 0, 4) === 'DDS ') return ['dds', dds];
+  if (ascii(b, 0, 10) === '#?RADIANCE' || ascii(b, 0, 6) === '#?RGBE') return ['hdr'];
+  if (start('762f3101')) return ['exr'];
+  if (ascii(b, 0, 4) === 'icns') return ['icns'];
+  if (start('504b0304')) return [zipKind(b)];
   if (start('1f8b')) return ['svgz'];
   if (isSvg(b)) return ['svg'];
   if (isTga(b)) return ['tga', tga];

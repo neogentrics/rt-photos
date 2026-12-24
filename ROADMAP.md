@@ -75,14 +75,14 @@ Goal: Make it nicer for every day, and show what modern phones actually save.
 - [x] Close Picture, recent pictures, Theme and Look in the menus (issue #26)
 
 ## v1.2 | Camera and artist files
-Status: planned
+Status: being built
 Goal: See inside the big files without the big programs.
 
-- [ ] Camera RAW preview (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others)
-- [ ] Photoshop PSD and PSB, flattened picture
-- [ ] Krita and OpenRaster preview
-- [ ] ICNS, EXR, Radiance HDR and DDS
-- [ ] View other editors' files by their flattened picture or built-in preview: GIMP (.xcf), Paint.NET (.pdn), Affinity (.afphoto, .afdesign), Clip Studio Paint (.clip), Procreate (.procreate), Sketch (.sketch), Illustrator (.ai with PDF content) and others where a preview can be read; view only, with our own or permissively licensed readers (issue #25)
+- [~] Camera RAW preview (CR2, CR3, NEF, NRW, ARW, DNG, RAF, ORF, RW2, PEF, SRW): the largest JPEG the camera stored in the file, the right way up (built and tested with made-up files; not yet with any real camera's file)
+- [x] Photoshop PSD and PSB, flattened picture (8 and 16 bits; RGB, grey, palette, CMYK; checked against files ImageMagick wrote, not yet one from Photoshop. Not yet: Lab, 1-bit, 32-bit)
+- [~] Krita and OpenRaster preview (tested with made-up packages; not yet with files from Krita or GIMP)
+- [x] ICNS, EXR, Radiance HDR and DDS (ICNS: its PNG sizes. EXR: scanline files, unpacked, RLE or ZIP; not yet PIZ, tiled or the lossy kinds. DDS: DXT1 to DXT5, BC4, BC5 and plain; not yet BC6H or BC7. ICNS is tested with a made-up file, the others against ImageMagick's)
+- [~] View other editors' files by their flattened picture or built-in preview (issue #25): Sketch and Procreate done (made-up packages). Not yet: GIMP (.xcf), Paint.NET (.pdn), Affinity, Clip Studio Paint, Illustrator; these need sample files from the programs
 
 ## v1.3 | Full RAW
 Status: planned
@@ -230,8 +230,8 @@ Goal: A big build: everything in one app.
 | TIFF, QOI, TGA, PNM | v0.3 | Add-on decoders | |
 | Ultra HDR, motion photos, Live Photos | v1.1 | App engine plus our reader | |
 | Camera RAW preview | v1.2 | Our reader of the built-in JPEG | |
-| PSD, PSB, KRA, ORA | v1.2 | Add-on decoders | Flattened picture only |
-| ICNS, EXR, HDR, DDS | v1.2 | Add-on decoders | |
+| PSD, PSB, KRA, ORA, Sketch, Procreate | v1.2 | Our readers | Flattened picture or preview only |
+| ICNS, EXR, HDR, DDS | v1.2 | Our readers | |
 | Camera RAW, full | v1.3 | LibRaw | New cameras need a newer version |
 
 ## Changes to this roadmap

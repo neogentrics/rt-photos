@@ -1,7 +1,8 @@
 'use strict';
 // Our own kinds of picture, read and put on a canvas: for the viewing window and the thumbnail window.
 // The kinds the window reads itself, plain picture formats, each giving { width, height, rgba, orientation }.
-const READERS = { qoi: (b, o) => window.Qoi.decode(b, o), tga: (b, o) => window.Tga.decode(b, o), pnm: (b, o) => window.Pnm.decode(b, o), tiff: (b, o) => window.Tiff.decode(b, o) };
+const READERS = { qoi: (b, o) => window.Qoi.decode(b, o), tga: (b, o) => window.Tga.decode(b, o), pnm: (b, o) => window.Pnm.decode(b, o), tiff: (b, o) => window.Tiff.decode(b, o),
+  psd: (b, o) => window.Psd.decode(b, o), dds: (b, o) => window.Dds.decode(b, o), hdr: (b, o) => window.Hdr.hdr(b, o), exr: (b, o) => window.Hdr.exr(b, o) };
 
 /** How each way-up number (as a camera or a TIFF gives it) draws the picture: the matrix for the canvas, given the size read. */
 const WAY_UP = {

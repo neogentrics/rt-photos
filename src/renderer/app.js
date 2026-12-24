@@ -357,8 +357,20 @@ async function picture(p) {
   $('message').hidden = true;
   if (p.format === 'heic') { await heic(p, id); return; }
   if (READERS[p.format]) { await raster(p, id); return; }
+  let { bytes, mime } = p;
+  // A camera file or a package: the picture it carries is what is shown. The panel still reads the file itself first.
+  if (window.Embedded.KINDS.has(p.format)) {
+    try { ({ bytes, mime } = await window.Embedded.open(p.bytes, p.format)); } catch (err) {
+      if (id !== view.id) return;
+      window.photos.shown(p.id);
+      problem({ ...p, message: err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged.` });
+      return;
+    }
+    if (id !== view.id) return;
+    if (mime === 'image/jpeg' && about && !Object.keys(about.exif).length) { about.exif = window.Exif.read(bytes, 'jpeg'); showInfo(); }
+  }
   const img = new Image();
-  const url = URL.createObjectURL(new Blob([p.bytes], { type: p.mime }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
   let wrong = null;
   try {
     await new Promise((done, failed) => { img.onload = done; img.onerror = failed; img.src = url; });
@@ -462,7 +474,7 @@ function setUpTypes({ opens, notYet }) {
       return row;
     }));
   }
-  $('message-types').textContent = `Opens ${opens.map(([name]) => name.split(',')[0]).join(', ')}.`;
+  $('message-types').textContent = `Opens ${opens.map(([name]) => name.split(/[,:]/)[0]).join(', ')}.`;
 }
 
 /** The help, one topic at a time. */

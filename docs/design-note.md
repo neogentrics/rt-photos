@@ -58,6 +58,12 @@ TIFF, QOI, TGA and PNM are read by small readers of our own in plain JavaScript 
 - Not read yet, and said so on screen: BigTIFF, CMYK, Lab, fax (CCITT), old JPEG packing, decimal samples, PFM. 16-bit samples are brought down to 8. A colour profile in a TIFF or HEIC file is applied by the window's engine (`src/renderer/profile.js`).
 - The readers are checked against files that other programs wrote (ImageMagick with libtiff, and ffmpeg), not only ones we wrote, and against made-up hostile files and thousands of scrambled copies (`test/hostile.test.cjs`).
 
+## Camera and artist files: the picture already inside (December 2026)
+
+For 1.2 the app develops nothing and draws no layers. A camera RAW file, a Krita or OpenRaster file, a Sketch or Procreate file and a Mac icon each carry a ready-made JPEG or PNG; `src/renderer/embedded.js` takes it out and Chromium decodes it. For RAW the reader takes the largest ordinary JPEG anywhere in the file, because every maker keeps the preview somewhere different; sensor data stored as lossless JPEG is passed over. Photoshop, DDS, Radiance HDR and OpenEXR are read by our own readers (`psd.js`, `dds.js`, `hdr.js`) in the same sandboxed window as the other plain formats. No WebAssembly or outside decoder was needed for any of this.
+
+HDR and EXR hold more light than a screen shows: values up to 0.8 are shown as they are and brighter ones are eased in under white.
+
 ## HEIC, said plainly
 
 HEIC pictures are compressed with HEVC, which is covered by patents licensed through patent pools. An open-source licence on a decoder gives no patent permission. I found no exemption for free apps. This is not legal advice.

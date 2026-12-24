@@ -9,6 +9,9 @@ What changed in each release of RT Photos. The app shows these after an update (
 - Colour profiles in TIFF files are applied.
 - A Play clip button for motion photos and Live Photos. Nothing plays by itself.
 - File, Make Default Viewer.
+- Camera RAW files (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others), showing the preview the camera stored.
+- Photoshop PSD and PSB, Krita, OpenRaster, Sketch and Procreate files, showing their flattened picture.
+- Mac icons (ICNS), Radiance HDR, OpenEXR and DDS.
 
 ## [1.1.0] - 2026-12-23
 

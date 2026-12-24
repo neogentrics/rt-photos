@@ -400,7 +400,7 @@ test('the menu bar is there, and its commands do what the buttons do', async (t)
 
 test('Help lists the file types, and About gives the version', async (t) => {
   const { app, page } = await launch(t);
-  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC, TIFF, QOI, TGA, PNM\.$/);
+  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC, TIFF, QOI, TGA, PNM, Camera RAW, Photoshop, .*DDS\.$/);
   await choose(app, 'types');
   await page.waitForSelector('#help[open] [data-page="types"]:not([hidden])');
   const listed = await page.textContent('#help [data-page="types"]');
@@ -1080,4 +1080,40 @@ test('What’s new opens once after an update, and from Help at any time', async
   assert.strictEqual(await isOpen(), false, 'only once');
   await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('whatsnew').click());
   await page.waitForSelector('#whatsNew[open]');
+});
+
+// ---- Camera and artist files (test/previews/, made by scripts/make-test-camera.py): the real window shows them.
+const previews = (name) => path.join(__dirname, 'previews', name);
+
+test('camera and artist files open in the window, and get thumbnails', async (t) => {
+  const BLOCKS = { red: [220, 40, 40], green: [40, 180, 40], blue: [40, 40, 220] };
+  // what is at the top left and the top right of the picture on screen
+  const corners = (page) => page.evaluate(() => {
+    const shown = document.querySelector('#stage img, #stage canvas');
+    const w = shown.naturalWidth || shown.width;
+    const h = shown.naturalHeight || shown.height;
+    const copy = document.createElement('canvas');
+    copy.width = w; copy.height = h;
+    const g = copy.getContext('2d');
+    g.drawImage(shown, 0, 0, w, h);
+    return [[w / 4, h / 4], [(3 * w) / 4, h / 4]].map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3));
+  });
+  const names = ['camera.nef', 'camera.raf', 'camera-turned.cr2', 'drawing.ora', 'painting.kra', 'layout.sketch', 'art.procreate', 'app.icns', 'rgb.psd', 'dxt5.dds', 'light.hdr', 'zip.exr'];
+  const labels = ['Camera RAW preview', 'Camera RAW preview', 'Camera RAW preview', 'OpenRaster', 'Krita', 'Sketch preview', 'Procreate preview', 'Mac icon', 'Photoshop', 'DDS', 'Radiance HDR', 'OpenEXR'];
+  for (const [i, file] of names.entries()) {
+    const { page } = await launch(t, previews(file));
+    const shown = await until(page, file);
+    const turned = file.includes('turned');
+    assert.ok(shown.facts.startsWith(`${labels[i]}, ${turned ? '48 × 64' : '64 × 48'}`), `${file}: ${shown.facts}`);
+    // turned a quarter to the right, the bottom left (blue) comes to the top left
+    const want = turned ? [BLOCKS.blue, BLOCKS.red] : [BLOCKS.red, BLOCKS.green];
+    const seen = await corners(page);
+    assert.ok(seen.every((got, k) => near(got, want[k], 8)), `${file}: ${seen.join(' | ')}`);
+  }
+  const dir = fs.mkdtempSync(path.join(tmp, 'previews-'));
+  for (const file of ['camera.nef', 'drawing.ora', 'rgb.psd', 'zip.exr']) fs.copyFileSync(previews(file), path.join(dir, file));
+  const { page } = await launch(t, path.join(dir, 'camera.nef'));
+  await until(page, 'camera.nef');
+  await page.keyboard.press('t');
+  await page.waitForFunction(() => document.querySelectorAll('#strip img').length === 4);
 });
