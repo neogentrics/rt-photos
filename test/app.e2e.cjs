@@ -704,14 +704,16 @@ test('a phone photo’s clip is offered, plays only when asked, and stops', asyn
     assert.strictEqual(await page.locator('#stage video').count(), 0, 'nothing plays by itself');
     await page.keyboard.press('p');
     // the picture is red and the clip is blue: what the player shows says the clip is really being decoded
-    await page.waitForFunction(() => document.querySelector('#stage video')?.currentTime > 0.2);
-    const colour = await page.evaluate(() => {
+    // Read in the same step as the wait: the clip is short, and on a slow computer it is gone by the next one.
+    const colour = await (await page.waitForFunction(() => {
+      const video = document.querySelector('#stage video');
+      if (!(video?.currentTime > 0.2)) return null;
       const c = document.createElement('canvas');
       c.width = 8; c.height = 8;
       const g = c.getContext('2d');
-      g.drawImage(document.querySelector('#stage video'), 0, 0, 8, 8);
+      g.drawImage(video, 0, 0, 8, 8);
       return [...g.getImageData(4, 4, 1, 1).data];
-    });
+    })).jsonValue();
     assert.ok(colour[2] > 150 && colour[0] < 90, `${file} ${colour}`);
     await page.waitForSelector('#stage video', { state: 'detached' });           // it ends by itself
     await page.click('#motion');
