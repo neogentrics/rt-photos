@@ -139,7 +139,7 @@ function buildStrip() {
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tb-btn';
+    b.className = 'strip-tile';
     b.dataset.index = String(i);
     b.title = name;
     b.setAttribute('aria-label', name);
@@ -398,50 +398,46 @@ function fullScreen(on) {
 }
 
 /**
- * The theme pop-up is recon-theme's own picker (v0.7.0): colours, look and typeface, each chosen on its own, and the typefaces a
- * person adds. The lists come from the theme's files (themes.json, looks.json, fonts.json); no theme id is written here.
+ * The Theme button and its pop-up are recon-theme's own (v0.12.0): colour family, light, dark or auto, look and typeface, and the
+ * typefaces a person adds. The lists come from the theme's files (themes.json, looks.json, fonts.json); no theme id is written here.
  */
 let chooseLook = () => {};
+let themeUi = null;
 async function setUpLooks({ themes, looks, fonts }, saved) {
-  const button = $('theme-button');
-  const menu = $('theme-menu');
-  const [{ mountPicker, applyChoice }, { createUserFonts }] = await Promise.all([import('./shared/theme/picker.js'), import('./shared/theme/fonts-user.js')]);
+  const [{ applyChoice, cleanChoice, followSystem, replacedTheme }, { mountThemeButton }, { createUserFonts }] = await Promise.all([
+    import('./shared/theme/picker.js'), import('./shared/theme/theme-button.js'), import('./shared/theme/fonts-user.js'),
+  ]);
   const userFonts = createUserFonts({ storage: window.reconFonts });
   await userFonts.loadAll();                                     // before the first screen
-  const known = themes.themes.find((t) => t.id === saved.theme || t.aliases.includes(saved.theme));
-  let choice = {
-    theme: known ? known.id : 'auto',
-    look: looks.looks.some((l) => l.id === saved.look) ? saved.look : 'solid',
-    crystal: saved.crystal === true,
-    font: typeof saved.font === 'string' && saved.font ? saved.font : 'theme',
-  };
-  const dark = window.matchMedia('(prefers-color-scheme: dark)');
-  const apply = () => {
-    // Auto is the first theme of the tone the computer asks for
-    const theme = choice.theme === 'auto' ? themes.themes.find((t) => t.tone === (dark.matches ? 'dark' : 'light')) : { id: choice.theme };
-    applyChoice(document.documentElement, { ...choice, theme: theme.id }, { themes, looks }, userFonts);
-  };
-  const picker = mountPicker(menu, {
-    themes, looks, fonts, userFonts, choice, auto: { id: 'auto', label: 'Auto' },
-    onChange: (next) => { choice = next; apply(); window.photos.saveSettings(choice); },
+  const known = themes.themes.some((t) => t.id === saved.theme || t.aliases.includes(saved.theme));
+  // A name nobody knows, or none at all, follows the computer. A choice saved without a mode keeps its theme's own.
+  let choice = cleanChoice({ ...saved, theme: known ? saved.theme : 'auto' }, { themes, looks });
+  const apply = () => { choice = { ...choice, ...applyChoice(document.documentElement, choice, { themes, looks }, userFonts) }; };
+  const keep = () => window.photos.saveSettings(choice);
+  themeUi = mountThemeButton($('theme-button'), {
+    themes, looks, fonts, userFonts, choice,
+    onChange: (next) => { choice = next; apply(); keep(); },
   });
+  themeUi.popup.id = 'theme-menu';
+  themeUi.button.title = 'Theme and look';
   chooseLook = (patch) => {
     choice = { ...choice, ...patch };
     if (choice.look !== 'crystal') choice.crystal = false;
     apply();
-    picker.update(choice);
-    window.photos.saveSettings(choice);
+    themeUi.update(choice);
+    keep();
   };
-  const open = (on) => {
-    menu.hidden = !on;
-    button.setAttribute('aria-expanded', String(on));
-    if (on) menu.querySelector('[role="radio"][aria-checked="true"]')?.focus();
-  };
-  button.addEventListener('click', () => open(menu.hidden));
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && !button.contains(e.target)) open(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); button.focus(); } });
-  dark.addEventListener('change', apply);
+  followSystem(apply);
   apply();
+  // Said once, when the colours a person had are no longer on the list: saving the new name is what makes it once.
+  const moved = replacedTheme(saved.theme, themes);
+  if (moved) {
+    const was = String(moved.from).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    $('theme-moved-text').textContent = `${was} is now ${moved.family.label}. You can change it under Theme.`;
+    $('theme-moved').hidden = false;
+    $('theme-moved-ok').addEventListener('click', () => { $('theme-moved').hidden = true; });
+    keep();
+  }
 }
 
 const BUTTONS = {
@@ -507,8 +503,7 @@ const aboutBox = $('about');
 $('about-close').addEventListener('click', () => aboutBox.close());
 window.photos.onAbout(({ version, selfUpdates }) => {
   for (const box of document.querySelectorAll('dialog[open]')) box.close();
-  $('theme-menu').hidden = true;
-  $('theme-button').setAttribute('aria-expanded', 'false');
+  themeUi?.close();
   $('about-version').textContent = `Version ${version}`;
   $('about-updates').hidden = selfUpdates;
   aboutBox.showModal();
@@ -617,7 +612,7 @@ window.photos.onSlideSeconds((seconds) => { slides.seconds = seconds; nextSlide(
 // What changed: once after an update, and from Help at any time. The window is the suite's one (recon-core).
 const news = window.RTWhatsNew.create({
   openOnline: () => window.photos.openReleases(),
-  onBuilt: (box) => { for (const button of box.querySelectorAll('button')) button.classList.add('tb-btn'); },      // as ours are styled
+  onBuilt: (box) => { box.classList.add('popover'); box.classList.add('popover'); for (const button of box.querySelectorAll('button')) button.classList.add('tb-btn'); },      // as ours are styled, so the looks reach it too
 });
 async function showWhatsNew(onStart) {
   const got = await window.photos.whatsNew(onStart);
@@ -648,7 +643,7 @@ const KEYS = {
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || help.open || aboutBox.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
+  if (event.target.tagName === 'SELECT' || event.target.closest?.('.rt-themepop') || help.open || aboutBox.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
   if (window.Grid.isOpen() && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') && window.Grid.key(event)) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }

@@ -146,6 +146,7 @@ function saveSettings(settings) {
   writeSettings({
     ...readSettings(),
     theme: String(settings?.theme).slice(0, 40),
+    mode: ['light', 'dark', 'auto'].includes(settings?.mode) ? settings.mode : undefined,
     look: String(settings?.look).slice(0, 20),
     crystal: settings?.crystal === true,
     font: String(settings?.font || 'theme').slice(0, 160),    // 'theme', a family's id, or user:<file name>

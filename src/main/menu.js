@@ -24,13 +24,16 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
     { id: 'recent-keep', label: 'Keep a List of Recent Pictures', type: 'checkbox', checked: keep, click: () => keepRecent(!keep) },
   ];
 
-  const chosen = settings.theme || 'auto';
-  // Ticks, not radio buttons, for the themes: Electron ticks the first of any run of radio buttons that has none, which
-  // would show a theme chosen in every group.
-  const theme = (id, label) => ({ id: `theme:${id}`, label, type: 'checkbox', checked: chosen === id, click: () => send(`theme:${id}`) });
+  // Ticks, not radio buttons, for the colours: Electron ticks the first of any run of radio buttons that has none, which
+  // would show a family chosen in every group. A family is sent as one of its two themes; the mode picks which is shown.
+  const family = (f) => ({ id: `theme:${f.light}`, label: f.label, type: 'checkbox', checked: [f.light, f.dark].includes(settings.theme), click: () => send(`theme:${f.light}`) });
   const groups = themes.groups
-    .map((g) => ({ label: g.label, submenu: themes.themes.filter((t) => t.group === g.id).map((t) => theme(t.id, t.label)) }))
+    .map((g) => ({ label: g.label, submenu: themes.families.filter((f) => f.group === g.id).map(family) }))
     .filter((g) => g.submenu.length);
+  const saved = settings.theme && settings.theme !== 'auto';
+  const mode = ['light', 'dark', 'auto'].includes(settings.mode) ? settings.mode : saved ? (themes.themes.find((t) => t.id === settings.theme)?.tone || 'auto') : 'auto';
+  const modes = [['auto', 'Auto (system)'], ['light', 'Light'], ['dark', 'Dark']]
+    .map(([id, label]) => ({ id: `mode:${id}`, label, type: 'radio', checked: mode === id, click: () => send(`mode:${id}`) }));
   const lookItems = looks.looks.map(({ id, label }) => ({ id: `look:${id}`, label, type: 'radio', checked: (settings.look || 'solid') === id, click: () => send(`look:${id}`) }));
 
   return [
@@ -55,7 +58,7 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
       submenu: [
         item('zoom-in', 'Zoom In', 'Plus'), item('zoom-out', 'Zoom Out', '-'), item('fit', 'Fit to Window', '0'), item('actual', 'Actual Size', '1'), line,
         item('rotate-right', 'Rotate Right', 'R'), item('rotate-left', 'Rotate Left', 'Shift+R'), line,
-        { id: 'theme', label: 'Theme', submenu: [theme('auto', 'Auto (system)'), line, ...groups] },
+        { id: 'theme', label: 'Theme', submenu: [...modes, line, ...groups] },
         { id: 'look', label: 'Look', submenu: lookItems },
         line,
         item('info', 'Picture Information', 'I', { enabled: hasPicture }),

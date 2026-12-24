@@ -49,12 +49,14 @@ test('no theme id is written in this app’s own code (the picker is drawn from 
   }
 });
 
-// recon-theme 0.5.0: buttons.css has to come after the app's own styles and after every look, or the buttons stay plain.
+// recon-theme 0.8.0: theme.css, fonts.css, our own styles, then looks.css last, which brings every look and buttons.css in order.
 // Our own button names are .tb-btn and .tb-primary, which the theme knows; no other class is used on a button.
-test('buttons.css is linked last, and every button has a class the theme styles', () => {
+const links = (html) => [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+
+test('looks.css is linked last, and every button has a class the theme styles', () => {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
-  const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1].replace('shared/theme/', ''));
-  assert.deepStrictEqual(sheets, ['theme.css', 'fonts.css', 'style.css', 'shared-core/update-notice/update-notice.css', 'shared-core/whats-new/whats-new.css', 'glass.css', 'metallic.css', 'crystal.css', 'neon.css', 'matte.css', 'retro.css', 'holographic.css', 'carbon.css', 'backdrop.css', 'picker.css', 'buttons.css']);
+  assert.deepStrictEqual(links(html), ['shared/theme/theme.css', 'shared/theme/fonts.css', 'style.css', 'shared-core/update-notice/update-notice.css',
+    'shared-core/whats-new/whats-new.css', 'shared/theme/looks.css']);
   const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map((m) => m[0]);
   assert.ok(buttons.length > 0);
   for (const tag of buttons) assert.match(tag, /class="tb-btn( [\w-]+)*"/, `a button the theme does not style: ${tag}`);
@@ -62,28 +64,27 @@ test('buttons.css is linked last, and every button has a class the theme styles'
   for (const name of ['.tb-btn', '.tb-primary']) assert.ok(css.includes(name), `buttons.css knows ${name}`);
 });
 
-test('every look the shared list offers has its stylesheet, and the files load in the order recon-theme asks', () => {
+test('every look the shared list offers has its stylesheet, and the theme finds nothing wrong with the links', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
-  const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  const all = fs.readFileSync(path.join(SHARED, 'looks.css'), 'utf8');
   const looks = JSON.parse(fs.readFileSync(path.join(SHARED, 'looks.json'), 'utf8')).looks.map((l) => l.id);
   assert.deepStrictEqual(looks, ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
   for (const look of looks.filter((l) => l !== 'solid')) {
     assert.ok(fs.readFileSync(path.join(SHARED, `${look}.css`), 'utf8').includes(`data-surface="${look}"`), `${look}.css styles its look`);
-    assert.ok(links.includes(`shared/theme/${look}.css`), `${look}.css is loaded`);
+    assert.ok(all.includes(`url("${look}.css")`), `${look}.css is loaded by looks.css`);
   }
-  // theme.css, then fonts.css, then our own styles, then the looks, then backdrop.css and picker.css, and buttons.css last of all
-  const at = (name) => { const i = links.indexOf(name); assert.ok(i >= 0, `${name} is loaded`); return i; };
-  const order = ['shared/theme/theme.css', 'shared/theme/fonts.css', 'style.css', 'shared/theme/glass.css', 'shared/theme/carbon.css', 'shared/theme/backdrop.css', 'shared/theme/picker.css', 'shared/theme/buttons.css'].map(at);
-  assert.deepStrictEqual(order, [...order].sort((x, y) => x - y), 'the style sheets are in the wrong order');
-  assert.strictEqual(links[links.length - 1], 'shared/theme/buttons.css', 'buttons.css is not last');
-  // the bundled typefaces are files of our own: the page may load fonts from itself and nowhere else
+  const { checkLinks } = await import(pathToFileURL(path.join(SHARED, 'look-check.js')));
+  assert.deepStrictEqual(checkLinks(html), []);
+  // the bundled typefaces and Holographic's foil are files of our own: the page may load from itself and nowhere else
   assert.match(html, /font-src 'self'(;|")/);
+  assert.match(html, /img-src 'self' blob:;/);
 });
 
-test('the theme pop-up is the shared picker, with the four font handlers behind it', () => {
+test('the Theme button and its pop-up are the theme’s own, with the four font handlers behind them', () => {
   const app = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
-  assert.match(app, /mountPicker\(menu,/);
+  assert.match(app, /mountThemeButton\(\$\('theme-button'\)/);
   assert.match(app, /createUserFonts\(\{ storage: window\.reconFonts \}\)/);
+  assert.match(app, /followSystem\(apply\)/);
   assert.doesNotMatch(app, /const LOOKS = /, 'our own look list is gone: the picker draws from looks.json');
   const main = fs.readFileSync(path.join(ROOT, 'src', 'main', 'main.js'), 'utf8');
   for (const channel of ['fonts:list', 'fonts:read', 'fonts:write', 'fonts:remove']) {

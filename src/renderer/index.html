@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark" data-tone="dark" data-surface="solid" data-colors="normal">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RT Photos</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
@@ -10,17 +10,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shared-core/update-notice/update-notice.css">
 <link rel="stylesheet" href="shared-core/whats-new/whats-new.css">
-<link rel="stylesheet" href="shared/theme/glass.css">
-<link rel="stylesheet" href="shared/theme/metallic.css">
-<link rel="stylesheet" href="shared/theme/crystal.css">
-<link rel="stylesheet" href="shared/theme/neon.css">
-<link rel="stylesheet" href="shared/theme/matte.css">
-<link rel="stylesheet" href="shared/theme/retro.css">
-<link rel="stylesheet" href="shared/theme/holographic.css">
-<link rel="stylesheet" href="shared/theme/carbon.css">
-<link rel="stylesheet" href="shared/theme/backdrop.css">
-<link rel="stylesheet" href="shared/theme/picker.css">
-<link rel="stylesheet" href="shared/theme/buttons.css">
+<link rel="stylesheet" href="shared/theme/looks.css">
 </head>
 <body>
 <header class="toolbar">
@@ -41,9 +31,12 @@
   <button type="button" class="tb-btn" id="full" title="Full screen (F)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span>Full screen</span></button>
   <button type="button" class="tb-btn first-pick" id="theme-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="theme-menu" title="Theme and look"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Theme</span></button>
 </header>
-<div class="popover theme-menu" id="theme-menu" role="dialog" aria-label="Theme and look" hidden></div>
 <main id="stage">
   <div class="popover motion" id="motion-box" hidden><button type="button" class="tb-btn" id="motion" title="Play the photo’s clip (P)">Play clip</button></div>
+  <div class="moved popover" id="theme-moved" role="status" hidden>
+    <p id="theme-moved-text"></p>
+    <button type="button" class="tb-btn" id="theme-moved-ok">OK</button>
+  </div>
   <div class="ask popover" id="ask-updates" role="group" aria-labelledby="ask-text" hidden>
     <p id="ask-text">May RT Photos check GitHub for new versions when it starts? Recommended: fixes for picture decoders are security fixes. Nothing about you or your pictures is sent, and nothing is installed by itself.</p>
     <button type="button" class="tb-btn tb-primary" id="ask-yes">Yes, check</button>
@@ -76,7 +69,7 @@
     </div>
     <div class="grid-scroll" id="grid-scroll"><ul id="grid-list"></ul></div>
   </section>
-<nav class="strip" id="strip" aria-label="Pictures in this folder" hidden>
+<nav class="strip tabstrip" id="strip" aria-label="Pictures in this folder" hidden>
   <ul id="strip-list"></ul>
 </nav>
 <footer class="toolbar status">
@@ -173,7 +166,7 @@
     </section>
     <section data-page="looks" hidden>
       <h3>Themes and looks</h3>
-      <p>The <strong>Theme</strong> button, or <strong>View, Theme</strong> and <strong>View, Look</strong>, choose the colours and the finish. Auto follows the computer’s light or dark setting.</p>
+      <p>The <strong>Theme</strong> button, or <strong>View, Theme</strong> and <strong>View, Look</strong>, choose the colours and the finish. Light, Dark or Auto is chosen apart from the colours; Auto follows the computer’s setting.</p>
       <p>The Theme button also picks the typeface, and can add a font file of your own, which is kept on this computer.</p>
     </section>
     <section data-page="privacy" hidden>
