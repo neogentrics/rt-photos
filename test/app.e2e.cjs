@@ -586,11 +586,11 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
         const px = (x, y) => [Math.round(x * dpr), Math.round(y * dpr)];
         const fillPoints = [0.3, 0.4, 0.5, 0.6, 0.7].map((f) => px(b.x + 5, b.y + b.h * f));
         const behindPoints = [2, 3, 4, 5].flatMap((d) => [0.3, 0.5, 0.7].map((f) => px(b.x - d, b.y + b.h * f)));
-        const edges = [0.5, 1, 1.5, 4, 5].flatMap((d) => [0.4, 0.5, 0.6].map((f) => px(b.x + d, b.y + b.h * f)));
+        const edges = [0, 0.5, 1, 1.5, 4, 5].flatMap((d) => [0.4, 0.5, 0.6].map((f) => px(b.x + d, b.y + b.h * f)));
         const got = await page.evaluate(([s, pts]) => window.__pixels(s, pts), [shot, [...fillPoints, ...behindPoints, ...edges]]);
         const fill = median(got.slice(0, 5));
         const behind = median(got.slice(5, 17));
-        const ring = [0, 1, 2, 3, 4].map((i) => median(got.slice(17 + i * 3, 20 + i * 3)));
+        const ring = [0, 1, 2, 3, 4, 5].map((i) => median(got.slice(17 + i * 3, 20 + i * 3)));
         const ink = b.ink;
         const where = `${theme.id}/${surface} ${b.id}`;
         measured++;

@@ -131,3 +131,8 @@ dialog h2[tabindex="-1"]:focus { outline: none; }      /* focused so a screen re
 .grid-kind { margin: auto; }
 .grid-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid-tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* Metallic's button edge reads 2.98:1 against its brushed bar on Windows, just under 3:1 (recon-theme issue 41). A rim a
+   little deeper than the button's own colour, until the theme's own is. looks.css is linked after this file, hence the
+   weight of the selector. */
+:root:root:root[data-surface="metallic"]:not([data-theme|="contrast"]) body .toolbar:not(.status) .tb-btn:not(.tb-primary, :disabled) { border-color: color-mix(in srgb, var(--btn-base, var(--accent)) 65%, #000); }
