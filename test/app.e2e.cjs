@@ -1272,3 +1272,57 @@ test('Help, Theme and About are one size, taken from the window', async (t) => {
   const grewDown = taller > 1.3 ? large[0][1] > small[0][1] * 1.3 : large[0][1] >= small[0][1];
   assert.ok(large[0][0] > small[0][0] * 1.5 && grewDown, `the boxes did not grow: ${JSON.stringify([small, large])}`);
 });
+
+// The grid: asked for, sorted, filtered, and gone again, with no file touched.
+test('the grid shows the folder, sorts and filters it, opens a picture and changes nothing', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'grid-'));
+  const make = (name, from, age) => { fs.copyFileSync(path.join(folder, from), path.join(dir, name)); const when = new Date(Date.now() - age * 86400000); fs.utimesSync(path.join(dir, name), when, when); };
+  make('1-old.jpg', 'a.jpg', 30);
+  make('2-new.png', 'b.png', 1);
+  make('3-mid.bmp', 'e.bmp', 10);
+  const before = fs.readdirSync(dir).map((n) => [n, fs.readFileSync(path.join(dir, n)).toString('base64'), fs.statSync(path.join(dir, n)).mtimeMs]);
+  const { page } = await launch(t, path.join(dir, '1-old.jpg'));
+  await until(page, '1-old.jpg');
+  const names = () => page.$$eval('#grid-list button', (all) => all.map((b) => b.title));
+  await page.keyboard.press('g');
+  await page.waitForFunction(() => document.querySelectorAll('#grid-list img').length === 3);
+  // Each small picture sits inside its own tile: none is piled on another.
+  assert.ok(await page.$$eval('#grid-list button', (all) => all.every((b) => { const t = b.getBoundingClientRect(); const i = b.querySelector('img').getBoundingClientRect(); return i.left >= t.left && i.right <= t.right && i.top >= t.top && i.bottom <= t.bottom; })));
+  assert.deepStrictEqual(await names(), ['1-old.jpg', '2-new.png', '3-mid.bmp']);
+  assert.ok(await page.locator('#next').isDisabled());
+  await page.selectOption('#grid-sort', 'date');
+  assert.deepStrictEqual(await names(), ['2-new.png', '3-mid.bmp', '1-old.jpg']);
+  await page.click('#grid-reverse');
+  assert.deepStrictEqual(await names(), ['1-old.jpg', '3-mid.bmp', '2-new.png']);
+  await page.click('#grid-reverse');
+  await page.selectOption('#grid-sort', 'size');
+  assert.strictEqual((await names())[0], '3-mid.bmp');
+  await page.selectOption('#grid-sort', 'type');
+  assert.deepStrictEqual(await names(), ['3-mid.bmp', '1-old.jpg', '2-new.png']);
+  await page.fill('#grid-filter', 'NEW');
+  assert.deepStrictEqual(await names(), ['2-new.png']);
+  assert.strictEqual(await page.textContent('#grid-count'), '1 of 3 pictures');
+  await page.fill('#grid-filter', 'nothing like it');
+  assert.match(await page.textContent('#grid-count'), /No picture name holds/);
+  await page.press('#grid-filter', 'Escape');       // first Escape empties the box, the next closes the grid
+  assert.strictEqual((await names()).length, 3);
+  await page.press('#grid-filter', 'Escape');
+  await page.waitForSelector('#grid-view', { state: 'hidden' });
+  assert.ok(await page.locator('#next').isEnabled());
+  await page.click('#grid-button');
+  await page.waitForSelector('#grid-list button');
+  await page.click('#grid-list button[title="3-mid.bmp"]');
+  await until(page, '3-mid.bmp');
+  assert.ok(await page.locator('#grid-view').isHidden());
+  // Arrow keys move between the tiles, Enter opens one, and the viewer's own keys do not reach the picture behind.
+  await page.keyboard.press('g');
+  await page.waitForFunction(() => document.activeElement?.title === '3-mid.bmp');
+  await page.keyboard.press('r');
+  await page.keyboard.press('Home');       // the sort chosen before still holds: by type, bmp, jpg, png
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  const after = await until(page, '2-new.png');
+  assert.doesNotMatch(after.transform, /rotate\(90deg\)/);
+  assert.deepStrictEqual(fs.readdirSync(dir).map((n) => [n, fs.readFileSync(path.join(dir, n)).toString('base64'), fs.statSync(path.join(dir, n)).mtimeMs]), before);
+});

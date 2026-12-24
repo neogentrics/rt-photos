@@ -2,6 +2,16 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
+## [Unreleased]
+
+### Added
+
+- All the pictures in the folder at once (G, or View, All Pictures in Folder): sort by name, date changed, size or type, and find by part of a name. Nothing in the folder is changed.
+
+### Fixed
+
+- In a narrow window the theme menu no longer covers the Theme button.
+
 ## [1.2.2] - 2026-12-24
 
 ### In short
