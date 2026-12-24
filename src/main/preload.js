@@ -47,4 +47,5 @@ contextBridge.exposeInMainWorld('photos', {
   onProblem: on('problem'),
   onFullScreen: on('full-screen'),
   onMenu: on('menu'),
+  onAbout: on('about'),
 });

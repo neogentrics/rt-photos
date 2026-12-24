@@ -501,6 +501,16 @@ function openHelp(topic) {
 }
 for (const button of help.querySelectorAll('[data-topic]')) button.addEventListener('click', () => showTopic(button.dataset.topic));
 $('help-close').addEventListener('click', () => help.close());
+const aboutBox = $('about');
+$('about-close').addEventListener('click', () => aboutBox.close());
+window.photos.onAbout(({ version, selfUpdates }) => {
+  for (const box of document.querySelectorAll('dialog[open]')) box.close();
+  $('theme-menu').hidden = true;
+  $('theme-button').setAttribute('aria-expanded', 'false');
+  $('about-version').textContent = `Version ${version}`;
+  $('about-updates').hidden = selfUpdates;
+  aboutBox.showModal();
+});
 // A click outside a box (on what is dimmed behind it) closes it: Help, Save a Copy and the default viewer offer alike.
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click', (event) => {
@@ -617,6 +627,7 @@ const TOPICS = { help: 'start', keys: 'keys', types: 'types' };
 function onMenu(command) {
   if (TOPICS[command]) { openHelp(TOPICS[command]); return; }
   help.close();
+  aboutBox.close();
   if (command === 'default') { openDefault(); return; }
   if (command === 'whatsnew') { showWhatsNew(false); return; }
   defaultBox.close();
@@ -633,7 +644,7 @@ const KEYS = {
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || help.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
+  if (event.target.tagName === 'SELECT' || help.open || aboutBox.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }

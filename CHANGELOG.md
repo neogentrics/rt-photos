@@ -2,6 +2,17 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
+## [1.2.2] - 2026-12-24
+
+### In short
+
+Help, Theme and About are now one size and grow with the window.
+
+### Fixed
+
+- Help, Theme and About take their size from the window, so they use a large or full screen, and match each other.
+- About opens inside the window, in the theme you chose.
+
 ## [1.2.1] - 2026-12-24
 
 ### In short
