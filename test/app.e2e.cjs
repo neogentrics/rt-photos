@@ -585,12 +585,12 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
       for (const b of buttons) {
         const px = (x, y) => [Math.round(x * dpr), Math.round(y * dpr)];
         const fillPoints = [0.3, 0.4, 0.5, 0.6, 0.7].map((f) => px(b.x + 5, b.y + b.h * f));
-        const behindPoints = [0.3, 0.5, 0.7].map((f) => px(b.x - 3, b.y + b.h * f));
+        const behindPoints = [2, 3, 4, 5].flatMap((d) => [0.3, 0.5, 0.7].map((f) => px(b.x - d, b.y + b.h * f)));
         const edges = [0.5, 1, 1.5, 4, 5].flatMap((d) => [0.4, 0.5, 0.6].map((f) => px(b.x + d, b.y + b.h * f)));
         const got = await page.evaluate(([s, pts]) => window.__pixels(s, pts), [shot, [...fillPoints, ...behindPoints, ...edges]]);
         const fill = median(got.slice(0, 5));
-        const behind = median(got.slice(5, 8));
-        const ring = [0, 1, 2, 3, 4].map((i) => median(got.slice(8 + i * 3, 11 + i * 3)));
+        const behind = median(got.slice(5, 17));
+        const ring = [0, 1, 2, 3, 4].map((i) => median(got.slice(17 + i * 3, 20 + i * 3)));
         const ink = b.ink;
         const where = `${theme.id}/${surface} ${b.id}`;
         measured++;
@@ -1082,8 +1082,9 @@ test('What’s new opens once after an update, and from Help at any time', async
   await page.waitForSelector('#whatsNew[open]');
   const text = await page.textContent('#whatsNew');
   assert.match(text, new RegExp(`What’s new in RT Photos ${require('../package.json').version}`));
-  assert.match(text, /A help centre/);
-  assert.match(text, /Theme picker fixed/);
+  const released = [...fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').matchAll(/^## \[(\d[^\]]*)\]/gm)].map((m) => m[1]);
+  for (const v of released.slice(0, 4)) assert.ok(text.includes(`Version ${v}`), `the notes of ${v}`);
+  assert.ok(!text.includes(`Version ${released[4]}`), 'four releases at most');
   assert.doesNotMatch(text, /The first release/);
   assert.strictEqual(fs.readFileSync(path.join(data, 'settings.json'), 'utf8'), settings, 'the settings are not rewritten');
   await page.keyboard.press('Escape');
@@ -1360,6 +1361,8 @@ test('a theme that was taken out is replaced by its family, and said once', asyn
 test('every look reaches every part, by the theme’s own check', async (t) => {
   const { page } = await launch(t, path.join(folder, 'a.jpg'));
   await until(page, 'a.jpg');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'no-preference' }, { name: 'prefers-reduced-transparency', value: 'no-preference' }] });
   const plain = async (where) => {
     const found = await page.evaluate(async () => (await import('./shared/theme/look-check.js')).checkLooks());
     assert.deepStrictEqual(found, [], where);
