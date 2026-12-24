@@ -238,6 +238,7 @@ function problem(p) {
   where(p);
   say('This picture can’t be opened', p.message);
   document.documentElement.dataset.shown = 'problem';
+  nextSlide();      // a slideshow passes it by
 }
 
 const sideways = () => view.turn % 180 !== 0;
@@ -281,7 +282,7 @@ let platform = 'linux';
 
 /** Puts a finished picture, an <img> or a canvas, on the stage. */
 function place(p, element, url, width, height) {
-  Object.assign(view, { img: element, url, width, height });
+  Object.assign(view, { img: element, url, width, height, picture: p.id });
   if (element.tagName === 'IMG') Object.assign(element, { width, height, alt: p.name, draggable: false });
   else { element.setAttribute('role', 'img'); element.setAttribute('aria-label', p.name); }
   stage.append(element);
@@ -291,6 +292,7 @@ function place(p, element, url, width, height) {
   draw();
   showInfo();
   document.documentElement.dataset.shown = 'picture';
+  nextSlide();
 }
 
 async function heic(p, id) {
@@ -389,6 +391,7 @@ async function picture(p) {
 
 let isFull = false;
 function fullScreen(on) {
+  if (!on && isFull) slideshow(false);      // leaving full screen ends it
   isFull = on;
   document.body.classList.toggle('full', on);
   draw();
@@ -456,9 +459,13 @@ const BUTTONS = {
   full: () => window.photos.fullScreen(!isFull),
   info: () => toggleInfo(),
   motion: () => playClip(),
+  'save-copy': () => openSave(),
+  copy: () => copyShown(),
+  slideshow: () => slideshow(!slides.on),
 };
 $('info-close').addEventListener('click', () => toggleInfo(false));
-for (const [id, act] of Object.entries(BUTTONS)) $(id).addEventListener('click', act);
+// Some of these are menu and keyboard commands only, with no button on the bar.
+for (const [id, act] of Object.entries(BUTTONS)) $(id)?.addEventListener('click', act);
 
 /** The list of kinds, from the app's own table, and a line of it on the empty window. */
 function setUpTypes({ opens, notYet }) {
@@ -543,6 +550,56 @@ $('default-go').addEventListener('click', async () => {
   if (linux) $('default-result').textContent = done ? 'Done. Those kinds now open in RT Photos.' : ids.length ? 'The system didn’t take the change.' : 'Tick at least one kind.';
 });
 
+// Save a copy, and copy the picture: both from what is on screen (output.js). The main process asks where.
+const saveBox = $('save');
+const shownNow = () => (view.img ? { element: view.img, width: view.width, height: view.height, turn: view.turn } : null);
+function openSave() {
+  if (!view.img) return;
+  slideshow(false);
+  $('save-result').textContent = '';
+  $('save-quality').disabled = $('save-format').value === 'png';
+  if (!saveBox.open) saveBox.showModal();
+}
+$('save-format').addEventListener('change', () => { $('save-quality').disabled = $('save-format').value === 'png'; });
+$('save-close').addEventListener('click', () => saveBox.close());
+$('save-go').addEventListener('click', async () => {
+  const shown = shownNow();
+  if (!shown) { saveBox.close(); return; }
+  const id = view.picture;
+  const kind = $('save-format').value;
+  $('save-go').disabled = true;
+  $('save-result').textContent = '';
+  try {
+    const bytes = await window.Output.encode(shown, kind, { longest: Number($('save-size').value), quality: Number($('save-quality').value) });
+    const done = await window.photos.saveCopy(id, kind, bytes);
+    if (done.saved) $('save-result').textContent = `Saved as ${done.saved}`;
+    else if (done.error) $('save-result').textContent = done.error;
+  } catch {
+    $('save-result').textContent = 'This picture can’t be saved as a copy.';
+  }
+  $('save-go').disabled = false;
+});
+async function copyShown() {
+  const shown = shownNow();
+  if (!shown) return;
+  try { await window.photos.copyPicture(await window.Output.encode(shown, 'png')); } catch { /* nothing is put on the clipboard */ }
+}
+
+// A slideshow: full screen, moving on through the folder until Esc. A picture that can't open is passed by.
+const slides = { on: false, seconds: 5, timer: 0 };
+function nextSlide() {
+  clearTimeout(slides.timer);
+  if (slides.on) slides.timer = setTimeout(() => window.photos.step(1), slides.seconds * 1000);
+}
+function slideshow(on) {
+  if (on === slides.on || (on && !view.img)) return;
+  slides.on = on;
+  document.documentElement.dataset.slideshow = on ? 'on' : 'off';
+  window.photos.fullScreen(on);
+  nextSlide();
+}
+window.photos.onSlideSeconds((seconds) => { slides.seconds = seconds; nextSlide(); });
+
 // What changed: once after an update, and from Help at any time. The window is the suite's one (recon-core).
 const news = window.RTWhatsNew.create({
   openOnline: () => window.photos.openReleases(),
@@ -561,6 +618,7 @@ function onMenu(command) {
   if (command === 'default') { openDefault(); return; }
   if (command === 'whatsnew') { showWhatsNew(false); return; }
   defaultBox.close();
+  saveBox.close();
   document.getElementById('whatsNew')?.close();
   const [what, value] = command.split(':');
   if (value) { chooseLook({ [what]: value }); return; }
@@ -569,15 +627,19 @@ function onMenu(command) {
 
 const KEYS = {
   '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
-  0: 'fit', 1: 'actual', i: 'info', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+  0: 'fit', 1: 'actual', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || help.open || defaultBox.open || document.getElementById('whatsNew')?.open) return;
+  if (event.target.tagName === 'SELECT' || help.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); openSave(); return; }
+  // With words selected, Ctrl+C copies the words, as everywhere.
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'c' && !String(window.getSelection())) { event.preventDefault(); copyShown(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Escape' && slides.on) { slideshow(false); return; }
   if (event.key === 'Escape' && motion.video) { stopClip(); return; }
   if (event.key === 'Escape' && isFull) { window.photos.fullScreen(false); return; }
   if (event.key === 't' || event.key === 'T') { event.preventDefault(); window.photos.toggleStrip(); return; }
@@ -618,12 +680,13 @@ window.photos.onPicture(picture);
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
-window.photos.onClosed(closed);
+window.photos.onClosed(() => { slideshow(false); closed(); });
 window.photos.onRecent(setRecent);
 window.photos.onFolder(setFolder);
 window.photos.onStrip(setStrip);
-window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before, strip: stripOn, folder }) => {
+window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before, strip: stripOn, folder, slideSeconds }) => {
   strip.on = stripOn;
+  slides.seconds = slideSeconds;
   setFolder(folder);
   setRecent(before);
   $('ask-updates').hidden = !askUpdates;

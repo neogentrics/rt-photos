@@ -105,9 +105,9 @@ Goal: Sort a folder of pictures without leaving the app.
 Status: planned
 Goal: Small changes that never touch the original.
 
-- [ ] Rotate, crop and resize, saved as a copy
+- [~] Rotate, crop and resize, saved as a copy (File, Save a Copy As: turned as shown, and smaller sizes. Cropping is not built yet. The open picture is never written over)
 - [?] Enlarge a picture with a good classic method (Lanczos), no AI: smooth and sharp, but it cannot invent detail that was never there
-- [ ] Convert to JPEG, PNG, WebP or AVIF
+- [~] Convert to JPEG, PNG, WebP or AVIF (issue #27: JPEG, PNG and WebP through Save a Copy As. AVIF needs an encoder the app does not have)
 - [ ] Metadata viewer and editor: see a picture's metadata and change creator, title, copyright and the like, so whoever opens it knows whose file it is (shared recon-core module; Press builds it first, Photos adds the image fields)
 - [ ] Metadata scrubber: remove location, camera, software, dates and other hidden fields, for the files the app opens and exports
 - [ ] Do any of these to many pictures at once
@@ -116,9 +116,9 @@ Goal: Small changes that never touch the original.
 Status: planned
 Goal: Get pictures onto a screen or paper.
 
-- [ ] Slideshow
+- [x] Slideshow (S; 3, 5 or 10 seconds; Esc ends it)
 - [ ] Print
-- [ ] Copy picture to the clipboard
+- [x] Copy picture to the clipboard (Ctrl+C)
 - [ ] Set as wallpaper
 
 ## v1.7 | Cut out a background (no AI)

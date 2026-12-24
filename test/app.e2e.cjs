@@ -1119,3 +1119,88 @@ test('camera and artist files open in the window, and get thumbnails', async (t)
   await page.keyboard.press('t');
   await page.waitForFunction(() => document.querySelectorAll('#strip img').length === 4);
 });
+
+// ---- Save a copy, Copy Picture and the slideshow.
+test('a copy is saved in the chosen kind and size, turned as shown, and the original is never written', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'save-'));
+  const original = path.join(dir, 'picture.tif');
+  fs.copyFileSync(formats('rgb-plain.tif'), original);
+  const before = fs.readFileSync(original);
+  const { app, page } = await launch(t, original);
+  await until(page, 'picture.tif');
+  // The system's Save box, answered by the test: it remembers what it was offered
+  const answer = (name) => app.evaluate(({ dialog }, file) => {
+    dialog.showSaveDialog = async (win, options) => { globalThis.offered = options.defaultPath; return file ? { canceled: false, filePath: file } : { canceled: true }; };
+  }, name);
+  const save = async (kind, size = '0') => {
+    await page.selectOption('#save-format', kind);
+    await page.selectOption('#save-size', size);
+    await page.evaluate(() => { document.getElementById('save-result').textContent = ''; });
+    await page.click('#save-go');
+    await page.waitForFunction(() => !document.getElementById('save-go').disabled);
+    return page.textContent('#save-result');
+  };
+  await choose(app, 'save-copy');
+  await page.waitForSelector('#save[open]');
+  await answer(path.join(dir, 'out.png'));
+  assert.strictEqual(await save('png'), 'Saved as out.png');
+  assert.strictEqual(await app.evaluate(() => globalThis.offered), path.join(dir, 'picture copy.png'));
+  const png = fs.readFileSync(path.join(dir, 'out.png'));
+  assert.deepStrictEqual([png.toString('latin1', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG', 64, 48]);
+  // no ending typed: the right one is added
+  await answer(path.join(dir, 'smaller'));
+  assert.strictEqual(await save('jpg'), 'Saved as smaller.jpg');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'smaller.jpg')).readUInt16BE(0), 0xffd8);
+  await answer(path.join(dir, 'web.webp'));
+  assert.strictEqual(await save('webp'), 'Saved as web.webp');
+  // the open picture itself is refused, and a cancelled box writes nothing
+  await answer(original);
+  assert.match(await save('png'), /^Saved as picture\.tif\.png$/);
+  await answer(null);
+  assert.strictEqual(await save('jpg'), '');
+  assert.deepStrictEqual(fs.readFileSync(original), before);
+  await page.click('#save-close');
+  // turned a quarter, the copy is taller than it is wide
+  await page.keyboard.press('r');
+  await choose(app, 'save-copy');
+  await answer(path.join(dir, 'turned.png'));
+  assert.strictEqual(await save('png'), 'Saved as turned.png');
+  const turned = fs.readFileSync(path.join(dir, 'turned.png'));
+  assert.deepStrictEqual([turned.readUInt32BE(16), turned.readUInt32BE(20)], [48, 64]);
+  await page.click('#save-close');
+  // and the clipboard gets what is on screen
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await choose(app, 'copy');
+  const copied = () => app.evaluate(async ({ clipboard }) => {
+    const item = (await clipboard.read()).find((one) => one.types.includes('image/png'));
+    if (!item) return null;
+    const bytes = Buffer.from(await (await item.getType('image/png')).arrayBuffer());
+    return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  });
+  let size = null;
+  for (let i = 0; i < 50 && !size; i += 1) {
+    await new Promise((done) => setTimeout(done, 100));
+    size = await copied();
+  }
+  assert.deepStrictEqual(size, [48, 64]);
+});
+
+test('a slideshow moves through the folder, passes a damaged picture, and ends with Esc', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'slides-'));
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '1.jpg'));
+  fs.writeFileSync(path.join(dir, '2.png'), fs.readFileSync(path.join(folder, 'b.png')).subarray(0, 40));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(dir, '3.png'));
+  const { app, page } = await launch(t, path.join(dir, '1.jpg'));
+  await until(page, '1.jpg');
+  await choose(app, 'speed-3');
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).slideSeconds, 3);
+  await page.keyboard.press('s');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.slideshow), 'on');
+  await until(page, '2.png', 'problem');
+  await until(page, '3.png');
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.slideshow), 'off');
+  await new Promise((done) => setTimeout(done, 3500));
+  assert.strictEqual(await page.textContent('#name'), '3.png');
+});

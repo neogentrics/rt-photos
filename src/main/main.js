@@ -5,7 +5,8 @@
 //  - the page has no Node, is never given a path, and cannot name one: it opens by the Open button, by a file the person
 //    dropped on it, or by stepping to a neighbour;
 //  - a picture that hangs or swells the viewing process ends that process, not the app.
-const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, session, shell } = require('electron');
+const save = require('./save');
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
@@ -124,7 +125,7 @@ function buildMenu() {
   const version = app.getVersion();
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
     strip: stripOn(),
-    toggleStrip,
+    toggleStrip, slideSeconds: slideSeconds(), setSlideSeconds,
     send: (command) => (command === 'check-updates' ? checkForUpdates(true) : command === 'close' ? closePicture() : win?.webContents.send('menu', command)),
     about: () => win && dialog.showMessageBox(win, {
       type: 'info',
@@ -255,6 +256,33 @@ async function makeDefault(ids) {
   return new Promise((done) => execFile('xdg-mime', args, { timeout: 15000 }, (err) => done(!err)));
 }
 
+// Save a copy: the page made the bytes, the person chooses the place, and the open picture is never written over.
+async function saveCopy(id, kind, bytes) {
+  const source = list.files[list.index];
+  if (id !== turn || !source || !Object.hasOwn(save.KINDS, kind)) return { cancelled: true };
+  const [name, endings] = save.KINDS[kind];
+  const picked = await dialog.showSaveDialog(win, {
+    title: 'Save a copy', defaultPath: await save.suggested(source, kind), filters: [{ name, extensions: endings }], properties: ['showOverwriteConfirmation'],
+  });
+  if (picked.canceled || !picked.filePath) return { cancelled: true };
+  const target = save.withEnding(picked.filePath, kind);
+  try { await save.writeCopy(target, bytes, source, kind); } catch (err) { return { error: err.message }; }
+  return { saved: path.basename(target) };
+}
+
+async function copyPicture(bytes) {
+  if (!(bytes instanceof Uint8Array) || !save.KINDS.png[2](bytes)) return false;
+  try { await clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })]); } catch { return false; }
+  return true;
+}
+
+const slideSeconds = () => ([3, 5, 10].includes(readSettings().slideSeconds) ? readSettings().slideSeconds : 5);
+function setSlideSeconds(seconds) {
+  writeSettings({ ...readSettings(), slideSeconds: seconds });
+  buildMenu();
+  win?.webContents.send('slide-seconds', seconds);
+}
+
 async function show() {
   const mine = ++turn;
   const file = list.files[list.index];
@@ -373,7 +401,7 @@ function start() {
   ipcMain.handle('whats-new', (event, onStart) => (event.sender === win?.webContents ? whatsNew(onStart === true) : null));
   ipcMain.handle('ready', () => {
     ready = true;
-    const state = { strip: stripOn(), folder: folderNames(), themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
+    const state = { strip: stripOn(), folder: folderNames(), themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, slideSeconds: slideSeconds(), askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -414,6 +442,8 @@ function start() {
   ipcMain.handle('default-offer', () => myOffer());
   ipcMain.handle('default-set', (event, ids) => (event.sender === win?.webContents ? makeDefault(ids) : false));
   ipcMain.handle('strip', () => toggleStrip());
+  ipcMain.handle('save-copy', (event, id, kind, bytes) => (event.sender === win?.webContents && Number.isInteger(id) ? saveCopy(id, kind, bytes) : { cancelled: true }));
+  ipcMain.handle('copy-picture', (event, bytes) => event.sender === win?.webContents && copyPicture(bytes));
   ipcMain.handle('thumb', (event, i) => {
     const { files } = list;
     return event.sender === win?.webContents && stripOn() && Number.isInteger(i) && files[i] ? thumbs.get(files[i], () => list.files !== files) : null;

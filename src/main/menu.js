@@ -12,7 +12,7 @@ const plain = (text) => String(text).replace(/&/g, '&&');
  * `send(command)` tells the page; `about()` shows the About box. `settings` ticks the chosen theme and look; `recent` is
  * the list of recent pictures' paths, `keep` whether one is kept, and `hasPicture` whether there is one to close.
  */
-function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, strip = false, toggleStrip, mac = false }) {
+function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, strip = false, toggleStrip, slideSeconds = 5, setSlideSeconds, mac = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => send(id), ...extra });
   const aboutItem = { id: 'about', label: `About RT Photos ${version}`, click: about };
   const line = { type: 'separator' };
@@ -42,6 +42,9 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         { id: 'open-recent', label: 'Open Recent', submenu: recentMenu },
         item('close', 'Close Picture', 'CmdOrCtrl+W', { enabled: hasPicture }),
         line,
+        item('save-copy', 'Save a Copy As…', 'CmdOrCtrl+S', { enabled: hasPicture }),
+        item('copy', 'Copy Picture', 'CmdOrCtrl+C', { enabled: hasPicture }),
+        line,
         item('default', 'Make Default Viewer…'),
         line,
         mac ? { role: 'close', label: 'Close Window', accelerator: 'Shift+CmdOrCtrl+W' } : { role: 'quit', label: 'Exit' },
@@ -59,6 +62,9 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         item('motion', 'Play Clip', 'P', { enabled: hasPicture }),
         { id: 'strip', label: 'Thumbnail Strip', type: 'checkbox', checked: strip, accelerator: 'T', registerAccelerator: false, click: toggleStrip },
         item('full', 'Full Screen', 'F'),
+        line,
+        item('slideshow', 'Slideshow', 'S', { enabled: hasPicture }),
+        { id: 'slide-speed', label: 'Slideshow Speed', submenu: [3, 5, 10].map((n) => ({ id: `speed-${n}`, label: `${n} seconds each`, type: 'radio', checked: slideSeconds === n, click: () => setSlideSeconds(n) })) },
       ],
     },
     { label: '&Go', submenu: [item('previous', 'Previous Picture', 'Left'), item('next', 'Next Picture', 'Right'), line, item('page-previous', 'Previous Page', '['), item('page-next', 'Next Page', ']')] },

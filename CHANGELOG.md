@@ -12,6 +12,8 @@ What changed in each release of RT Photos. The app shows these after an update (
 - Camera RAW files (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others), showing the preview the camera stored.
 - Photoshop PSD and PSB, Krita, OpenRaster, Sketch and Procreate files, showing their flattened picture.
 - Mac icons (ICNS), Radiance HDR, OpenEXR and DDS.
+- File, Save a Copy As: JPEG, PNG or WebP, turned as shown, full size or smaller. The original is never changed.
+- Copy Picture, and a slideshow of the folder.
 
 ## [1.1.0] - 2026-12-23
 
