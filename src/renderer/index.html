@@ -2,13 +2,14 @@
 <html lang="en" data-theme="dark" data-tone="dark" data-surface="solid" data-colors="normal">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; media-src blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RT Photos</title>
 <link rel="stylesheet" href="shared/theme/theme.css">
 <link rel="stylesheet" href="shared/theme/fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="shared-core/update-notice/update-notice.css">
+<link rel="stylesheet" href="shared-core/whats-new/whats-new.css">
 <link rel="stylesheet" href="shared/theme/glass.css">
 <link rel="stylesheet" href="shared/theme/metallic.css">
 <link rel="stylesheet" href="shared/theme/crystal.css">
@@ -35,63 +36,158 @@
   <button type="button" class="tb-btn" id="actual" title="Actual size (1)">100%</button>
   <button type="button" class="tb-btn" id="rotate-left" aria-label="Rotate left" title="Rotate left (Shift+R). The file is not changed."><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
   <button type="button" class="tb-btn" id="rotate-right" aria-label="Rotate right" title="Rotate right (R). The file is not changed."><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+  <button type="button" class="tb-btn" id="info" aria-pressed="false" aria-controls="info-panel" aria-label="Picture information" title="Picture information (I)" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg></button>
   <button type="button" class="tb-btn" id="full" title="Full screen (F)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg><span>Full screen</span></button>
   <button type="button" class="tb-btn first-pick" id="theme-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="theme-menu" title="Theme and look"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Theme</span></button>
 </header>
 <div class="popover theme-menu" id="theme-menu" role="dialog" aria-label="Theme and look" hidden></div>
 <main id="stage">
+  <div class="popover motion" id="motion-box" hidden><button type="button" class="tb-btn" id="motion" title="Play the photo’s clip (P)">Play clip</button></div>
   <div class="ask popover" id="ask-updates" role="group" aria-labelledby="ask-text" hidden>
     <p id="ask-text">May RT Photos check GitHub for new versions when it starts? Recommended: fixes for picture decoders are security fixes. Nothing about you or your pictures is sent, and nothing is installed by itself.</p>
     <button type="button" class="tb-btn tb-primary" id="ask-yes">Yes, check</button>
     <button type="button" class="tb-btn" id="ask-no">No</button>
   </div>
+  <aside class="info-panel popover page" id="info-panel" aria-labelledby="info-title" hidden>
+    <h2 id="info-title">Picture information</h2>
+    <dl id="info-list"></dl>
+    <button type="button" class="tb-btn" id="info-close">Close</button>
+  </aside>
   <div class="message popover page" id="message">
     <h2 id="message-title">No picture open</h2>
     <p id="message-text" role="status">Press Open, or drop a picture on this window.</p>
     <p id="message-types"></p>
+    <section id="recent" aria-labelledby="recent-title" hidden>
+      <h3 id="recent-title">Recent pictures</h3>
+      <ul id="recent-list"></ul>
+      <button type="button" class="tb-btn" id="recent-clear">Clear the list</button>
+      <button type="button" class="tb-btn" id="recent-off" title="Turn it on again under File, Open Recent">Don’t keep a list</button>
+    </section>
   </div>
 </main>
+<nav class="strip" id="strip" aria-label="Pictures in this folder" hidden>
+  <ul id="strip-list"></ul>
+</nav>
 <footer class="toolbar status">
   <span id="name"></span>
   <span id="facts"></span>
   <span id="zoom"></span>
   <span id="position"></span>
 </footer>
-<dialog id="types" class="page shortcuts" aria-labelledby="types-title">
-  <h2 id="types-title" tabindex="-1" autofocus>Supported file types</h2>
-  <p>Opens:</p>
-  <ul id="types-opens"></ul>
-  <p>Not yet:</p>
-  <ul id="types-not-yet"></ul>
-  <p>A file is told by what is inside it, not by its name.</p>
-  <button type="button" class="tb-btn" id="types-close">Close</button>
+<dialog id="default" class="page shortcuts" aria-labelledby="default-title">
+  <h2 id="default-title" tabindex="-1" autofocus>Make RT Photos the default viewer</h2>
+  <p id="default-text"></p>
+  <div id="default-kinds" class="kinds"></div>
+  <p id="default-result" role="status"></p>
+  <p class="buttons"><button type="button" class="tb-btn tb-primary" id="default-go">Continue</button> <button type="button" class="tb-btn" id="default-close">Close</button></p>
 </dialog>
-<dialog id="keys" class="page shortcuts" aria-labelledby="keys-title">
-  <h2 id="keys-title" tabindex="-1" autofocus>Keyboard shortcuts</h2>
-  <dl>
-    <dt>Open a picture</dt><dd>Ctrl+O</dd>
-    <dt>Previous or next picture</dt><dd>Left or Right arrow, Page Up or Page Down</dd>
-    <dt>Previous or next page of a TIFF</dt><dd>[ or ]</dd>
-    <dt>Zoom in or out</dt><dd>+ or −, or the mouse wheel</dd>
-    <dt>Fit to window</dt><dd>0</dd>
-    <dt>Actual size</dt><dd>1</dd>
-    <dt>Rotate right or left</dt><dd>R or Shift+R</dd>
-    <dt>Full screen</dt><dd>F or F11; Esc leaves it</dd>
-    <dt>Supported file types</dt><dd>F1</dd>
-    <dt>This list</dt><dd>?</dd>
-  </dl>
-  <button type="button" class="tb-btn" id="keys-close">Close</button>
+
+<dialog id="save" class="page shortcuts" aria-labelledby="save-title">
+  <h2 id="save-title" tabindex="-1" autofocus>Save a copy</h2>
+  <p>Your original is not changed.</p>
+  <div class="choices">
+    <label for="save-format">Save as</label>
+    <select id="save-format"><option value="jpg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select>
+    <label for="save-size">Size</label>
+    <select id="save-size"><option value="0">Full size</option><option value="4096">Longest side 4096</option><option value="2048">Longest side 2048</option><option value="1024">Longest side 1024</option></select>
+    <label for="save-quality">Quality</label>
+    <select id="save-quality"><option value="0.95">Highest</option><option value="0.85" selected>High</option><option value="0.7">Smaller file</option></select>
+  </div>
+  <p>The copy is turned as you see it. It carries no camera, date or location notes. An animation is saved as one still picture.</p>
+  <p id="save-result" role="status"></p>
+  <p class="buttons"><button type="button" class="tb-btn tb-primary" id="save-go">Choose where to save…</button> <button type="button" class="tb-btn" id="save-close">Close</button></p>
+</dialog>
+
+<dialog id="help" class="page shortcuts help" aria-labelledby="help-title">
+  <header>
+    <h2 id="help-title" tabindex="-1" autofocus>RT Photos Help</h2>
+    <button type="button" class="tb-btn" id="help-close" aria-label="Close help">✕</button>
+  </header>
+  <nav aria-label="Help topics">
+    <button type="button" class="tb-btn" data-topic="start">Getting started</button>
+    <button type="button" class="tb-btn" data-topic="keys">Keyboard shortcuts</button>
+    <button type="button" class="tb-btn" data-topic="types">File types</button>
+    <button type="button" class="tb-btn" data-topic="looks">Themes and looks</button>
+    <button type="button" class="tb-btn" data-topic="privacy">Privacy and safety</button>
+    <button type="button" class="tb-btn" data-topic="trouble">If a picture won’t open</button>
+  </nav>
+  <div id="help-pages" class="help-pages">
+    <section data-page="start">
+      <h3>Getting started</h3>
+      <p>Press <strong>Open</strong>, or drop a picture on the window. The arrows step through the other pictures in the same folder.</p>
+      <p>The mouse wheel zooms, and a picture larger than the window can be dragged. <strong>Fit</strong> shows it whole; <strong>100%</strong> shows its real size.</p>
+      <p>Rotating turns only what you see. RT Photos never changes a picture file.</p>
+      <p>The <strong>ⓘ</strong> button (or <strong>I</strong>) shows the size and date and, if the camera wrote them, the camera, its settings and where the picture was taken. All of it is read on this computer.</p>
+      <p><strong>File, Open Recent</strong> lists the last ten pictures you opened. The list stays on this computer; you can clear it or turn it off there.</p>
+    </section>
+    <section data-page="keys" hidden>
+      <h3>Keyboard shortcuts</h3>
+      <p>On a Mac, use Command where this says Ctrl.</p>
+      <table>
+        <tr><th scope="row">Open a picture</th><td>Ctrl+O</td></tr>
+        <tr><th scope="row">Close the picture</th><td>Ctrl+W</td></tr>
+        <tr><th scope="row">Previous or next picture</th><td>Left or Right arrow, Page Up or Page Down</td></tr>
+        <tr><th scope="row">Previous or next page of a TIFF</th><td>[ or ]</td></tr>
+        <tr><th scope="row">Zoom in or out</th><td>+ or −, or the mouse wheel</td></tr>
+        <tr><th scope="row">Fit to window</th><td>0</td></tr>
+        <tr><th scope="row">Actual size</th><td>1</td></tr>
+        <tr><th scope="row">Rotate right or left</th><td>R or Shift+R</td></tr>
+        <tr><th scope="row">Picture information</th><td>I</td></tr>
+        <tr><th scope="row">Thumbnail strip</th><td>T</td></tr>
+        <tr><th scope="row">Play a phone photo’s clip</th><td>P; Esc stops it</td></tr>
+        <tr><th scope="row">Save a copy</th><td>Ctrl+S</td></tr>
+        <tr><th scope="row">Copy the picture</th><td>Ctrl+C</td></tr>
+        <tr><th scope="row">Slideshow</th><td>S; Esc ends it</td></tr>
+        <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
+        <tr><th scope="row">Help</th><td>F1</td></tr>
+        <tr><th scope="row">This list</th><td>?</td></tr>
+      </table>
+    </section>
+    <section data-page="types" hidden>
+      <h3>File types</h3>
+      <p>A file is told by what is inside it, not by its name.</p>
+      <p>For camera RAW, Photoshop, Krita and other artist files, RT Photos shows the picture already saved inside the file. It does not develop RAW data or open layers.</p>
+      <table><caption>Opens</caption><tbody id="types-opens"></tbody></table>
+      <table><caption>Not yet</caption><tbody id="types-not-yet"></tbody></table>
+    </section>
+    <section data-page="looks" hidden>
+      <h3>Themes and looks</h3>
+      <p>The <strong>Theme</strong> button, or <strong>View, Theme</strong> and <strong>View, Look</strong>, choose the colours and the finish. Auto follows the computer’s light or dark setting.</p>
+      <p>The Theme button also picks the typeface, and can add a font file of your own, which is kept on this computer.</p>
+    </section>
+    <section data-page="privacy" hidden>
+      <h3>Privacy and safety</h3>
+      <p>Your pictures are never sent anywhere, and there is no tracking. The one thing that goes online is the check for new versions, and only after you say yes.</p>
+      <p>A picture that takes too long or too much memory is stopped; the app carries on.</p>
+    </section>
+    <section data-page="trouble" hidden>
+      <h3>If a picture won’t open</h3>
+      <p>The message on screen says why. The usual reasons: the file is damaged, it is a kind not supported yet (see File types), or it is larger than the safety limit.</p>
+      <p>A phone photo with a clip has a <strong>Play clip</strong> button. If the clip can’t be played, this computer has no decoder for its kind of video (often HEVC).</p>
+      <p><strong>HEIC</strong> photos need your computer’s own HEVC decoder. RT Photos doesn’t include one, and the message says what your system needs.</p>
+    </section>
+  </div>
 </dialog>
 <script src="raster.js"></script>
 <script src="qoi.js"></script>
 <script src="tga.js"></script>
 <script src="pnm.js"></script>
 <script src="tiff.js"></script>
+<script src="embedded.js"></script>
+<script src="psd.js"></script>
+<script src="dds.js"></script>
+<script src="hdr.js"></script>
 <script src="heif.js"></script>
+<script src="profile.js"></script>
 <script src="heic.js"></script>
+<script src="exif.js"></script>
+<script src="canvas.js"></script>
+<script src="motion.js"></script>
 <script src="update-shim-before.js"></script>
 <script src="shared-core/update-notice/update-notice.js"></script>
 <script src="update-shim-after.js"></script>
+<script src="shared-core/whats-new/whats-new.js"></script>
+<script src="output.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

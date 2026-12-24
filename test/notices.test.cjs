@@ -25,7 +25,7 @@ test('each decoder Chromium carries for our picture types is in Electron’s own
 });
 
 test('each reader we wrote is named in the notices', () => {
-  const readers = fs.readdirSync(path.join(ROOT, 'src', 'renderer')).filter((f) => /^(tiff|qoi|tga|pnm|heif|heic|raster)\.js$/.test(f));
+  const readers = fs.readdirSync(path.join(ROOT, 'src', 'renderer')).filter((f) => /^(tiff|qoi|tga|pnm|heif|heic|raster|psd|dds|hdr|embedded)\.js$/.test(f));
   assert.ok(readers.length >= 6);
   for (const f of readers.filter((x) => x !== 'raster.js' && x !== 'heic.js')) assert.ok(notices.includes(f), `${f} is missing from THIRD_PARTY_NOTICES.md`);
 });

@@ -6,6 +6,7 @@ Most files come from those two programs (which use libtiff and their own writers
 code that did not come from us. The odd ones (flipped TGA, text PNM, white-is-zero TIFF, and so on) are written here.
 test/formats.test.cjs draws the same pictures with the same formulas and compares every number.
 """
+import importlib.util
 import struct
 import subprocess
 import tempfile
@@ -52,6 +53,23 @@ def ppm(f, w=W, h=H):
 
 def run(*cmd, data=None):
     subprocess.run([str(c) for c in cmd], input=data, check=True, capture_output=True)
+
+
+def grey_linear():
+    """A grey colour profile whose numbers are light itself (gamma 1), so 128 has to come out as about 188."""
+    text = b"Grey, linear"
+    desc = b"desc" + bytes(4) + struct.pack(">I", len(text) + 1) + text + b"\0" + bytes(4 + 4 + 2 + 1 + 67)
+    white = b"XYZ " + bytes(4) + struct.pack(">3i", 63190, 65536, 54061)
+    curve = b"curv" + bytes(4) + struct.pack(">IH", 1, 256)
+    tags = [(b"desc", desc), (b"cprt", b"text" + bytes(4) + b"Ours\0"), (b"wtpt", white), (b"kTRC", curve)]
+    table, data = struct.pack(">I", len(tags)), b""
+    start = 128 + 4 + 12 * len(tags)
+    for signature, body in tags:
+        table += signature + struct.pack(">II", start + len(data), len(body))
+        data += body + bytes(-len(body) % 4)
+    header = struct.pack(">I4sI4s4s4s", start + len(data), bytes(4), 0x02400000, b"mntr", b"GRAY", b"XYZ ") + bytes(12) + b"acsp"
+    header += bytes(28) + struct.pack(">3i", 63190, 65536, 54061)
+    return header + bytes(128 - len(header)) + table + data
 
 
 def main():
@@ -182,7 +200,7 @@ def main():
             ifd_at = len(body)
             size = 2 + 12 * len(real) + 4
             for tag, typ, vals in real:
-                code = {1: "B", 3: "H", 4: "I"}[typ]
+                code = {1: "B", 3: "H", 4: "I", 7: "B"}[typ]
                 raw = struct.pack(e + code * len(vals), *vals)
                 if len(raw) <= 4:
                     entries.append(struct.pack(e + "HHI", tag, typ, len(vals)) + raw.ljust(4, b"\0"))
@@ -209,6 +227,20 @@ def main():
     tiff("rgb-bigendian-plain.tif", base(W, H, 8, 2, 3) + [("data", b"".join(bytes(pic(x, y)) for y in range(H) for x in range(W)))], little=False)
     tiff("rgb-orientation-3.tif", base(W, H, 8, 2, 3) + [(274, 3, [3]), ("data", b"".join(bytes(pic(x, y)) for y in range(H) for x in range(W)))])
     tiff("rgb-extra-unspecified.tif", base(2, 1, 8, 2, 4) + [(338, 3, [0]), ("data", bytes([10, 20, 30, 0, 40, 50, 60, 0]))])
+    # colour profiles (tag 34675): our own small ones, so that whether one was applied can't be mistaken
+    spec = importlib.util.spec_from_file_location("heic", Path(__file__).with_name("make-test-heic.py"))
+    heic = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(heic)
+    icc = lambda p: [(34675, 7, list(p))]
+    rgb = [("data", b"".join(bytes(pic(x, y)) for y in range(H) for x in range(W)))]
+    swapped = heic.profile("Red and green exchanged", True)
+    tiff("profile-swapped.tif", base(W, H, 8, 2, 3) + icc(swapped) + rgb)
+    tiff("profile-srgb.tif", base(W, H, 8, 2, 3) + icc(heic.profile("sRGB", False)) + rgb)
+    tiff("profile-damaged.tif", base(W, H, 8, 2, 3) + icc(swapped[:20] + bytes(200)) + rgb)
+    tiff("profile-alpha.tif", base(W, H, 8, 2, 4) + [(338, 3, [2])] + icc(swapped)
+         + [("data", b"".join(bytes((*pic(x, y), 128)) for y in range(H) for x in range(W)))])
+    tiff("profile-grey-linear.tif", base(W, H, 8, 1) + icc(grey_linear()) + [("data", bytes([128]) * (W * H))])
+
     page = lambda v: base(2, 2, 8, 1) + [("data", bytes([v] * 4))]
     tiff("pages-plain.tif", None, pages=[page(10), page(120), page(240)])
 

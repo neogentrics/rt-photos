@@ -12,6 +12,8 @@ test -x "$app/rt-photos"
 command -v rt-photos
 test "$(stat -c %a "$app/chrome-sandbox")" = 4755
 for f in LICENSE.txt THIRD_PARTY_NOTICES.md LICENSES.chromium.html LGPL-2.1.txt; do test -f "$app/$f"; done
+# Listed under "Open With" for pictures
+grep -q '^MimeType=.*image/jpeg;.*image/heic;' /usr/share/applications/rt-photos.desktop
 # Asked before anything else is installed, so that nothing added for the test can hide a missing dependency
 if ldd "$app/rt-photos" | grep 'not found'; then echo 'the .rpm does not ask for all it needs'; exit 1; fi
 

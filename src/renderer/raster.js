@@ -20,7 +20,32 @@
     try { return new Uint8ClampedArray(width * height * 4); } catch { throw new PictureError('There isn’t enough memory to show this picture.'); }
   }
 
-  const api = { PictureError, need, claim, pixels, SIDE };
+  /** Unpacks deflate ('deflate-raw') or zlib ('deflate') data, never past `most` bytes. */
+  async function inflate(bytes, most, form) {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(form)).getReader();
+    const parts = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > most) { await reader.cancel(); throw new PictureError('This file unpacks to more than it says it holds.'); }
+      parts.push(value);
+    }
+    const out = new Uint8Array(size);
+    let at = 0;
+    for (const part of parts) { out.set(part, at); at += part.length; }
+    return out;
+  }
+
+  /** Linear light (as HDR and EXR keep it) to a screen's 0 to 255: true up to 0.8, brighter values eased in under white. */
+  function shade(v) {
+    if (!(v > 0)) return 0;
+    const x = v <= 0.8 ? v : 0.8 + 0.2 * (1 - Math.exp(-(v - 0.8) / 0.2));
+    return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
+  }
+
+  const api = { PictureError, need, claim, pixels, inflate, shade, SIDE };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Raster = api;
 }(this));

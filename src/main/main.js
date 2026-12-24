@@ -5,20 +5,25 @@
 //  - the page has no Node, is never given a path, and cannot name one: it opens by the Open button, by a file the person
 //    dropped on it, or by stepping to a neighbour;
 //  - a picture that hangs or swells the viewing process ends that process, not the app.
-const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, session, shell } = require('electron');
+const save = require('./save');
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
-const { pictures, OPENS, NOT_YET, SUPPORTED } = require('./folder');
+const { pictures, clipBeside, OPENS, NOT_YET, SUPPORTED } = require('./folder');
+const defaults = require('./defaults');
+const { execFile } = require('node:child_process');
 const { menuTemplate } = require('./menu');
+const { createThumbs } = require('./thumbs');
 const { Updater, canSelfUpdate } = require('../renderer/shared-core/updater/updater');
 const feed = require('./update-feed');
 const { refusePortable } = require('../renderer/shared-core/system-check/system-check');
 const migrate = require('./migrate');
+const { due } = require('../renderer/shared-core/whats-new-notes/notes');
 
 const PAGE = path.join(__dirname, '..', 'renderer', 'index.html');
 const SHARED = path.join(__dirname, '..', 'renderer', 'shared', 'theme');
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const SMOKE = process.argv.includes('--smoke');
 
 // Nothing resolves, except the few GitHub hosts the updater reaches after the person said yes (update-feed.js).
@@ -50,6 +55,98 @@ function writeSettings(settings) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
   fs.writeFileSync(settingsFile(), JSON.stringify(settings));
 }
+const themeList = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
+
+// The recent pictures: full paths, kept only on this computer and never handed to the page, which gets the names and asks
+// for one by its place in the list. They have a file of their own, so that looking at a picture never rewrites the
+// settings. Turned off, the list is deleted and nothing is added.
+const MAX_RECENT = 10;
+const keepsRecent = () => readSettings().keepRecent !== false;
+const recentFile = () => path.join(app.getPath('userData'), 'recent.json');
+// The version last seen, for the What's new window. In its own file, like the recent list: an update must not rewrite the settings.
+const seenFile = () => path.join(app.getPath('userData'), 'seen.json');
+let fresh = false;              // no settings and nothing seen when the app started: a first run, not an update
+function whatsNew(onStart) {
+  let changelog = '';
+  try { changelog = fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { /* nothing to show */ }
+  let seen = '';
+  try { seen = String(JSON.parse(fs.readFileSync(seenFile(), 'utf8')).version || ''); } catch { /* none yet */ }
+  const { notes, remember } = due({ changelog, current: app.getVersion(), seen, fresh, onStart });
+  if (remember) {
+    try {
+      fs.mkdirSync(path.dirname(seenFile()), { recursive: true });
+      fs.writeFileSync(seenFile(), JSON.stringify({ version: remember }));
+    } catch { /* shown again next time */ }
+  }
+  return { version: app.getVersion(), notes };
+}
+function recentFiles() {
+  if (!keepsRecent()) return [];
+  try {
+    const recent = JSON.parse(fs.readFileSync(recentFile(), 'utf8'));
+    return Array.isArray(recent) ? recent.filter((f) => typeof f === 'string' && f).slice(0, MAX_RECENT) : [];
+  } catch { return []; }
+}
+const recentState = () => ({ keep: keepsRecent(), items: recentFiles().map((f) => ({ name: path.basename(f), folder: path.basename(path.dirname(f)) })) });
+function recentChanged() {
+  buildMenu();
+  win?.webContents.send('recent', recentState());
+}
+function setRecent(recent, keep = keepsRecent()) {
+  if (keep !== keepsRecent()) writeSettings({ ...readSettings(), keepRecent: keep });
+  if (recent.length) {
+    fs.mkdirSync(path.dirname(recentFile()), { recursive: true });
+    fs.writeFileSync(recentFile(), JSON.stringify(recent));
+  } else fs.rmSync(recentFile(), { force: true });
+  recentChanged();
+}
+function remember(file) {
+  if (SMOKE || !keepsRecent()) return;
+  try { if (!fs.statSync(file).isFile()) return; } catch { return; }
+  setRecent([file, ...recentFiles().filter((f) => f !== file)].slice(0, MAX_RECENT));
+}
+const openRecent = (i) => { const file = recentFiles()[i]; return file ? open(file) : null; };
+const clearRecent = () => setRecent([]);
+const keepRecent = (on) => setRecent(on ? recentFiles() : [], on === true);
+
+function closePicture() {
+  if (list.index < 0) return;
+  turn += 1;       // a file still being read is dropped
+  stopGuard();
+  list = { files: [], index: -1 };
+  lost = null;
+  win.setTitle('RT Photos');
+  win.webContents.send('folder', []);
+  win.webContents.send('closed');
+  buildMenu();
+}
+
+function buildMenu() {
+  const version = app.getVersion();
+  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
+    strip: stripOn(),
+    toggleStrip, slideSeconds: slideSeconds(), setSlideSeconds,
+    send: (command) => (command === 'check-updates' ? checkForUpdates(true) : command === 'close' ? closePicture() : win?.webContents.send('menu', command)),
+    about: () => win && dialog.showMessageBox(win, {
+      type: 'info',
+      title: 'About RT Photos',
+      message: `RT Photos ${version}`,
+      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
+    }),
+    version,
+    themes: themeList('themes'),
+    looks: themeList('looks'),
+    settings: readSettings(),
+    recent: recentFiles(),
+    keep: keepsRecent(),
+    hasPicture: list.index >= 0,
+    openRecent,
+    clearRecent,
+    keepRecent,
+    mac: process.platform === 'darwin',
+  })));
+}
+
 function saveSettings(settings) {
   writeSettings({
     ...readSettings(),
@@ -58,6 +155,7 @@ function saveSettings(settings) {
     crystal: settings?.crystal === true,
     font: String(settings?.font || 'theme').slice(0, 160),    // 'theme', a family's id, or user:<file name>
   });
+  buildMenu();      // the ticks by the chosen theme and look
 }
 
 let checked = false;          // once per start, unless the person asks from the Help menu
@@ -122,7 +220,67 @@ async function read(file) {
   const bytes = await fs.promises.readFile(file);
   const info = sniff(bytes);
   const problem = refusal(info, limits);
-  return problem ? { problem } : { bytes, info };
+  return problem ? { problem } : { bytes, info, size: stat.size, modified: stat.mtimeMs };
+}
+
+// The thumbnail strip: off until asked for, since it reads the other pictures in the folder as well.
+const thumbs = createThumbs({ read, limits });
+const stripOn = () => readSettings().strip === true;
+const folderNames = () => list.files.map((f) => path.basename(f));
+function toggleStrip() {
+  const on = !stripOn();
+  writeSettings({ ...readSettings(), strip: on });
+  if (!on) thumbs.stop();
+  buildMenu();
+  win?.webContents.send('strip', on);
+}
+
+// The clip that belongs to the picture on screen. The page asks for it by the picture's number and never names a file.
+let beside = { id: 0, clip: null };
+async function readClip(id) {
+  if (id !== turn || id !== beside.id || !beside.clip) return null;
+  try {
+    const stat = await fs.promises.stat(beside.clip);
+    if (!stat.isFile() || stat.size > limits.fileBytes) return null;
+    return await fs.promises.readFile(beside.clip);
+  } catch { return null; }
+}
+
+// The offer to be the default viewer: worked out here, and acted on only from its button.
+const myOffer = () => defaults.offer({ platform: process.platform, packaged: app.isPackaged, env: process.env, execPath: process.execPath });
+async function makeDefault(ids) {
+  const { way } = myOffer();
+  if (way === 'windows' || way === 'windows-portable') { await shell.openExternal(defaults.windowsPage(way, app.getName())); return true; }
+  const args = way === 'linux' && Array.isArray(ids) ? defaults.xdgArgs(ids, process.execPath) : null;
+  if (!args) return false;
+  return new Promise((done) => execFile('xdg-mime', args, { timeout: 15000 }, (err) => done(!err)));
+}
+
+// Save a copy: the page made the bytes, the person chooses the place, and the open picture is never written over.
+async function saveCopy(id, kind, bytes) {
+  const source = list.files[list.index];
+  if (id !== turn || !source || !Object.hasOwn(save.KINDS, kind)) return { cancelled: true };
+  const [name, endings] = save.KINDS[kind];
+  const picked = await dialog.showSaveDialog(win, {
+    title: 'Save a copy', defaultPath: await save.suggested(source, kind), filters: [{ name, extensions: endings }], properties: ['showOverwriteConfirmation'],
+  });
+  if (picked.canceled || !picked.filePath) return { cancelled: true };
+  const target = save.withEnding(picked.filePath, kind);
+  try { await save.writeCopy(target, bytes, source, kind); } catch (err) { return { error: err.message }; }
+  return { saved: path.basename(target) };
+}
+
+async function copyPicture(bytes) {
+  if (!(bytes instanceof Uint8Array) || !save.KINDS.png[2](bytes)) return false;
+  try { await clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })]); } catch { return false; }
+  return true;
+}
+
+const slideSeconds = () => ([3, 5, 10].includes(readSettings().slideSeconds) ? readSettings().slideSeconds : 5);
+function setSlideSeconds(seconds) {
+  writeSettings({ ...readSettings(), slideSeconds: seconds });
+  buildMenu();
+  win?.webContents.send('slide-seconds', seconds);
 }
 
 async function show() {
@@ -142,16 +300,23 @@ async function show() {
     return;
   }
   const { format, label, mime, width, height } = result.info;
+  const clip = await clipBeside(file);
+  if (mine !== turn || !win) return;
+  beside = { id: mine, clip };
   guard(name);
-  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, maxPixels: limits.pixels });
+  win.webContents.send('picture', { ...where, id: mine, bytes: result.bytes, format, label, mime, width, height, size: result.size, modified: result.modified, maxPixels: limits.pixels, clip: clip !== null });
 }
 
 async function open(file) {
   if (!ready) { waiting = file; return; }
   const mine = ++turn;
-  const found = await pictures(path.resolve(file));
+  const full = path.resolve(file);
+  const found = await pictures(full);
   if (mine !== turn) return;
   list = found;
+  win.webContents.send('folder', folderNames());
+  remember(full);
+  buildMenu();      // Close Picture can be chosen now
   await show();
 }
 
@@ -159,7 +324,9 @@ async function open(file) {
 function fileArgument(argv, cwd) {
   const args = argv.slice(1).filter((a) => !a.startsWith('-'));
   if (!app.isPackaged) args.shift();     // the app's own folder
-  return args[0] ? path.resolve(cwd, args[0]) : null;
+  if (!args[0]) return null;
+  if (!/^file:/i.test(args[0])) return path.resolve(cwd, args[0]);
+  try { return fileURLToPath(args[0]); } catch { return null; }
 }
 
 async function choose() {
@@ -186,6 +353,7 @@ function createWindow() {
   // Nothing may still be watching a window that has gone: touching it throws, and the app would not quit.
   win.on('closed', () => {
     stopGuard();
+    thumbs.stop();       // its window must not keep the app running
     turn += 1;       // a file still being read is dropped
     ready = false;
     win = null;
@@ -221,29 +389,19 @@ function smoke() {
 
 function start() {
   migrate.copyOldSettings(oldData(), app.getPath('userData'));
+  fresh = !fs.existsSync(settingsFile()) && !fs.existsSync(seenFile());
   session.defaultSession.webRequest.onBeforeRequest((details, done) => {
     // file:/// only: a file address with a server name would go out to that server.
     done({ cancel: !(/^(file:\/\/\/(?!\/)|blob:|data:|devtools:)/i.test(details.url) || feed.mayFetch(details)) });
   });
   session.defaultSession.setSpellCheckerEnabled(false);
   session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(false));
-  const version = app.getVersion();
-  Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
-    send: (command) => (command === 'check-updates' ? checkForUpdates(true) : win?.webContents.send('menu', command)),
-    about: () => win && dialog.showMessageBox(win, {
-      type: 'info',
-      title: 'About RT Photos',
-      message: `RT Photos ${version}`,
-      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy the Recon Towers Dev Department.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
-    }),
-    version,
-    mac: process.platform === 'darwin',
-  })));
+  buildMenu();
 
+  ipcMain.handle('whats-new', (event, onStart) => (event.sender === win?.webContents ? whatsNew(onStart === true) : null));
   ipcMain.handle('ready', () => {
     ready = true;
-    const lists = (name) => JSON.parse(fs.readFileSync(path.join(SHARED, `${name}.json`), 'utf8'));
-    const state = { themes: lists('themes'), looks: lists('looks'), fonts: lists('fonts'), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
+    const state = { strip: stripOn(), folder: folderNames(), themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, slideSeconds: slideSeconds(), askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
         win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
@@ -267,6 +425,10 @@ function start() {
   ipcMain.handle('fonts:remove', async (event, id) => (await fonts).remove(id));
 
   ipcMain.handle('open-dialog', () => choose());
+  ipcMain.handle('close-picture', () => closePicture());
+  ipcMain.handle('recent-open', (event, i) => (Number.isInteger(i) ? openRecent(i) : null));
+  ipcMain.handle('recent-clear', () => clearRecent());
+  ipcMain.handle('recent-keep', (event, on) => keepRecent(on === true));
   ipcMain.handle('open-dropped', (event, file) => (typeof file === 'string' && file ? open(file) : null));
   ipcMain.handle('step', (event, by) => {
     if (list.files.length < 2) return null;
@@ -276,6 +438,21 @@ function start() {
   ipcMain.on('shown', (event, id) => { if (id === turn) clearTimeout(timer); });
   // The window is about to put together another page of the same picture: the time limit starts again.
   ipcMain.on('working', (event, id) => { if (id === turn && list.files[list.index]) armTimer(path.basename(list.files[list.index])); });
+  ipcMain.handle('clip', (event, id) => (event.sender === win?.webContents && Number.isInteger(id) ? readClip(id) : null));
+  ipcMain.handle('default-offer', () => myOffer());
+  ipcMain.handle('default-set', (event, ids) => (event.sender === win?.webContents ? makeDefault(ids) : false));
+  ipcMain.handle('strip', () => toggleStrip());
+  ipcMain.handle('save-copy', (event, id, kind, bytes) => (event.sender === win?.webContents && Number.isInteger(id) ? saveCopy(id, kind, bytes) : { cancelled: true }));
+  ipcMain.handle('copy-picture', (event, bytes) => event.sender === win?.webContents && copyPicture(bytes));
+  ipcMain.handle('thumb', (event, i) => {
+    const { files } = list;
+    return event.sender === win?.webContents && stripOn() && Number.isInteger(i) && files[i] ? thumbs.get(files[i], () => list.files !== files) : null;
+  });
+  ipcMain.handle('go', (event, i) => {
+    if (!Number.isInteger(i) || i < 0 || i >= list.files.length) return null;
+    list.index = i;
+    return show();
+  });
   ipcMain.handle('full-screen', (event, on) => win.setFullScreen(Boolean(on)));
   ipcMain.handle('save-settings', (event, settings) => saveSettings(settings));
   ipcMain.handle('updates-choice', (event, yes) => {

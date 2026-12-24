@@ -55,8 +55,14 @@ TIFF, QOI, TGA and PNM are read by small readers of our own in plain JavaScript 
 - A reader never has a memory-corruption bug of the kind a C decoder has: JavaScript checks every read. What it can have is a wrong or slow answer, so each number in a file is checked before it is used, a size is claimed against the file's length and the limits before any memory is taken (a few bytes cannot claim a whole picture), a block can only unpack to the size its place in the picture gives it, and every loop moves forward.
 - The main process reads only each header (the size and page count), as before. A TGA has no magic number, so a file is called one only when its header is exactly right and the file is as long as it says.
 - Pages: a TIFF's pages are decoded one at a time, when asked for. Each page turn restarts the time limit (the window tells the main process it is starting work).
-- Not read yet, and said so on screen: BigTIFF, CMYK, Lab, fax (CCITT), old JPEG packing, decimal samples, PFM. 16-bit samples are brought down to 8. Colour profiles in TIFF are not applied (HEIC's are).
+- Not read yet, and said so on screen: BigTIFF, CMYK, Lab, fax (CCITT), old JPEG packing, decimal samples, PFM. 16-bit samples are brought down to 8. A colour profile in a TIFF or HEIC file is applied by the window's engine (`src/renderer/profile.js`).
 - The readers are checked against files that other programs wrote (ImageMagick with libtiff, and ffmpeg), not only ones we wrote, and against made-up hostile files and thousands of scrambled copies (`test/hostile.test.cjs`).
+
+## Camera and artist files: the picture already inside (December 2026)
+
+For 1.2 the app develops nothing and draws no layers. A camera RAW file, a Krita or OpenRaster file, a Sketch or Procreate file and a Mac icon each carry a ready-made JPEG or PNG; `src/renderer/embedded.js` takes it out and Chromium decodes it. For RAW the reader takes the largest ordinary JPEG anywhere in the file, because every maker keeps the preview somewhere different; sensor data stored as lossless JPEG is passed over. Photoshop, DDS, Radiance HDR and OpenEXR are read by our own readers (`psd.js`, `dds.js`, `hdr.js`) in the same sandboxed window as the other plain formats. No WebAssembly or outside decoder was needed for any of this.
+
+HDR and EXR hold more light than a screen shows: values up to 0.8 are shown as they are and brighter ones are eased in under white.
 
 ## HEIC, said plainly
 

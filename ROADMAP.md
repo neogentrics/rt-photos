@@ -57,29 +57,32 @@ Goal: The first official release: opens everything on the list safely, on all th
 - [x] A `.sha256` beside the Windows portable file; a portable copy knows it is one and doesn't update itself
 
 ## v1.1 | Comforts and phone photos
-Status: planned
+Status: released in 1.2.0 (24 December); the unticked items follow in a later version
 Goal: Make it nicer for every day, and show what modern phones actually save.
 
-- [ ] Offer to be the default viewer for chosen file types (moved from v1.0)
-- [ ] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
-- [ ] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0)
+- [x] Offer to be the default viewer for chosen file types (moved from v1.0; File, Make Default Viewer. Windows and macOS keep the choice to themselves, so there the app takes the person to it. Not yet tried on an installed copy)
+- [x] Appear in each system's "Open with" list and open a picture by double-click, with the file types registered by the installers (moved from v1.0 on 19 December; an old install's file types must not be disturbed)
+- [x] Correct colours from the colour profile for TIFF, and finish it for HEIC (moved from v1.0; HEIC with a real phone photo was tried on Windows, the rest with test pictures)
 - [ ] Build the add-on decoders to WebAssembly and measure size and speed (moved from v0.1)
-- [ ] Thumbnail strip for the open folder (moved from v1.0)
-- [ ] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
+- [x] Thumbnail strip for the open folder (moved from v1.0)
+- [x] Info panel: size, date, camera, settings and location, read on your computer (moved from v1.0)
 - [ ] Ultra HDR photos, in HDR on screens that can
 - [ ] HDR gain maps in PNG and iPhone HEIC
-- [ ] Android motion photos: play the short clip
-- [ ] iPhone Live Photos: pair the picture with its clip
+- [x] Android motion photos: play the short clip (tested with made-up files; not yet with a real phone photo)
+- [x] iPhone Live Photos: pair the picture with its clip (tested with made-up files; an HEVC clip needs the computer's decoder)
 - [ ] Bursts shown as one stack
+- [x] Help centre (issue #23)
+- [x] Close Picture, recent pictures, Theme and Look in the menus (issue #26)
 
 ## v1.2 | Camera and artist files
-Status: planned
+Status: released in 1.2.0 (24 December); the unticked items follow in a later version
 Goal: See inside the big files without the big programs.
 
-- [ ] Camera RAW preview (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others)
-- [ ] Photoshop PSD and PSB, flattened picture
-- [ ] Krita and OpenRaster preview
-- [ ] ICNS, EXR, Radiance HDR and DDS
+- [~] Camera RAW preview (CR2, CR3, NEF, NRW, ARW, DNG, RAF, ORF, RW2, PEF, SRW): the largest JPEG the camera stored in the file, the right way up (built and tested with made-up files; not yet with any real camera's file)
+- [x] Photoshop PSD and PSB, flattened picture (8 and 16 bits; RGB, grey, palette, CMYK; checked against files ImageMagick wrote, not yet one from Photoshop. Not yet: Lab, 1-bit, 32-bit)
+- [~] Krita and OpenRaster preview (tested with made-up packages; not yet with files from Krita or GIMP)
+- [x] ICNS, EXR, Radiance HDR and DDS (ICNS: its PNG sizes. EXR: scanline files, unpacked, RLE or ZIP; not yet PIZ, tiled or the lossy kinds. DDS: DXT1 to DXT5, BC4, BC5 and plain; not yet BC6H or BC7. ICNS is tested with a made-up file, the others against ImageMagick's)
+- [~] View other editors' files by their flattened picture or built-in preview (issue #25): Sketch and Procreate done (made-up packages). Not yet: GIMP (.xcf), Paint.NET (.pdn), Affinity, Clip Studio Paint, Illustrator; these need sample files from the programs
 
 ## v1.3 | Full RAW
 Status: planned
@@ -102,9 +105,9 @@ Goal: Sort a folder of pictures without leaving the app.
 Status: planned
 Goal: Small changes that never touch the original.
 
-- [ ] Rotate, crop and resize, saved as a copy
+- [~] Rotate, crop and resize, saved as a copy (File, Save a Copy As: turned as shown, and smaller sizes. Cropping is not built yet. The open picture is never written over)
 - [?] Enlarge a picture with a good classic method (Lanczos), no AI: smooth and sharp, but it cannot invent detail that was never there
-- [ ] Convert to JPEG, PNG, WebP or AVIF
+- [~] Convert to JPEG, PNG, WebP or AVIF (issue #27: JPEG, PNG and WebP through Save a Copy As. AVIF needs an encoder the app does not have)
 - [ ] Metadata viewer and editor: see a picture's metadata and change creator, title, copyright and the like, so whoever opens it knows whose file it is (shared recon-core module; Press builds it first, Photos adds the image fields)
 - [ ] Metadata scrubber: remove location, camera, software, dates and other hidden fields, for the files the app opens and exports
 - [ ] Do any of these to many pictures at once
@@ -113,9 +116,9 @@ Goal: Small changes that never touch the original.
 Status: planned
 Goal: Get pictures onto a screen or paper.
 
-- [ ] Slideshow
+- [x] Slideshow (S; 3, 5 or 10 seconds; Esc ends it)
 - [ ] Print
-- [ ] Copy picture to the clipboard
+- [x] Copy picture to the clipboard (Ctrl+C)
 - [ ] Set as wallpaper
 
 ## v1.7 | Cut out a background (no AI)
@@ -227,8 +230,8 @@ Goal: A big build: everything in one app.
 | TIFF, QOI, TGA, PNM | v0.3 | Add-on decoders | |
 | Ultra HDR, motion photos, Live Photos | v1.1 | App engine plus our reader | |
 | Camera RAW preview | v1.2 | Our reader of the built-in JPEG | |
-| PSD, PSB, KRA, ORA | v1.2 | Add-on decoders | Flattened picture only |
-| ICNS, EXR, HDR, DDS | v1.2 | Add-on decoders | |
+| PSD, PSB, KRA, ORA, Sketch, Procreate | v1.2 | Our readers | Flattened picture or preview only |
+| ICNS, EXR, HDR, DDS | v1.2 | Our readers | |
 | Camera RAW, full | v1.3 | LibRaw | New cameras need a newer version |
 
 ## Changes to this roadmap
@@ -250,3 +253,4 @@ Goal: A big build: everything in one app.
 - 2026-12-22: Owner rule: every app updates like RT Markdown Reader. 0.2.0-alpha.2 takes recon-core's shared updater: after the yes, installed copies download in the background and offer Restart to update. Old installs keep their folder (their own update file); phasing the old folder out is a later release: move while the app is closed, roll back on failure, shortcuts re-pointed (not in 1.0).
 - 2026-12-22: 0.2.0-alpha.2 also takes recon-theme v0.7.0 (owner: every app in its very next update): the shared picker replaces our theme menu (colours, look and typeface separate), six bundled open typefaces, add-your-own font, backdrop and picker style sheets. The full-window screens need no class=screen here: the window is one viewer. Not in this release: the Customize Theme panel.
 - 2026-12-22: Owner tried the alpha 2 installer over an old alpha on a real Windows computer: it updated in place and kept his settings, and a real HEIC phone photo opened. Code signing is not a release blocker for any app until the certificate is bought in January. The owner will use the Linux, macOS and screen-reader checks and real TIFF/QOI/TGA/PNM files after release. 1.0.0 goes out with the update files for Mac and the old-install Linux package added to the release.
+- 2026-12-24: 1.1 and 1.2 released together as 1.2.0 (owner: finish the features and move on; hand tests do not hold releases). Saving a copy (from 1.5), the slideshow and copy to the clipboard (from 1.6) came with it.

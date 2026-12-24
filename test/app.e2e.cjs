@@ -31,7 +31,10 @@ async function launch(t, file, env = {}, wait = true) {
     chromiumSandbox: !NO_SANDBOX,
   });
   // An app that will not close fails the test, and is ended so that it can't hang the whole run.
+  let closed = false;
+  app.on('close', () => { closed = true; });
   t.after(async () => {
+    if (closed) return;       // a test that closed the window itself
     const child = app.process();
     let hung = false;
     const stuck = setTimeout(() => { hung = true; child.kill('SIGKILL'); }, 20000);
@@ -272,10 +275,10 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
   };
   await transparency('no-preference');
   await page.click('#theme-button');
-  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('types').show(); });
+  await page.evaluate(() => { document.getElementById('message').hidden = false; document.getElementById('help').show(); document.getElementById('ask-updates').hidden = false; document.getElementById('info-panel').hidden = false; });
   const surfaces = {
     'toolbar': '.toolbar:not(.status)', 'status bar': '.toolbar.status', 'empty-state card': '#message',
-    'file types dialog': '#types', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
+    'help': '#help', 'update question': '#ask-updates', 'information panel': '#info-panel', 'theme pop-up': '#theme-menu',   // what is inside the pop-up is recon-theme's own picker, whose looks recon-theme tests
   };
   const read = (theme, look) => page.evaluate(([th, l, sels]) => {
     const r = document.documentElement; r.dataset.theme = th.id; r.dataset.tone = th.tone; r.dataset.surface = l;
@@ -397,14 +400,14 @@ test('the menu bar is there, and its commands do what the buttons do', async (t)
 
 test('Help lists the file types, and About gives the version', async (t) => {
   const { app, page } = await launch(t);
-  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC, TIFF, QOI, TGA, PNM\.$/);
+  assert.match(await page.textContent('#message-types'), /^Opens JPEG, PNG, .*SVG, HEIC, TIFF, QOI, TGA, PNM, Camera RAW, Photoshop, .*DDS\.$/);
   await choose(app, 'types');
-  await page.waitForSelector('#types[open]');
-  const listed = await page.textContent('#types');
+  await page.waitForSelector('#help[open] [data-page="types"]:not([hidden])');
+  const listed = await page.textContent('#help [data-page="types"]');
   for (const name of fs.readdirSync(folder)) assert.ok(listed.includes(path.extname(name)), `${name} is not listed`);
-  assert.match(listed, /\.heic.*\.tiff.*\.qoi.*\.tga.*\.pam.*Not yet:.*BigTIFF.*\.pfm/s);
+  assert.match(listed, /\.heic.*\.tiff.*\.qoi.*\.tga.*\.pam.*Not yet.*BigTIFF.*\.pfm/s);
   await page.keyboard.press('Escape');
-  await page.waitForSelector('#types:not([open])', { state: 'attached' });
+  await page.waitForSelector('#help:not([open])', { state: 'attached' });
   const about = await app.evaluate(({ dialog, Menu }) => new Promise((done) => {
     dialog.showMessageBox = async (win, options) => { done(options.message); return { response: 0 }; };
     Menu.getApplicationMenu().getMenuItemById('about').click();
@@ -661,6 +664,81 @@ test('QOI, TGA, PNM and TIFF open in the window, with the right colours', async 
   }
 });
 
+test('a TIFF with a colour profile is shown in the profile’s colours', async (t) => {
+  const seen = async (file) => {
+    const { page } = await launch(t, formats(file));
+    assert.match((await until(page, file)).facts, /^TIFF, 64 × 48/, file);
+    return page.evaluate(() => {
+      const shown = document.querySelector('#stage img, #stage canvas');
+      const copy = document.createElement('canvas');
+      copy.width = 64; copy.height = 48;
+      const g = copy.getContext('2d');
+      g.drawImage(shown, 0, 0);
+      const at = (x, y) => [...g.getImageData(x, y, 1, 1).data];
+      return { tag: shown.tagName, block: at(10, 10), other: at(50, 10) };
+    });
+  };
+  // this profile exchanges red and green, so it can't be mistaken for having been left out
+  const swapped = await seen('profile-swapped.tif');
+  assert.strictEqual(swapped.tag, 'IMG');
+  assert.ok(swapped.block[1] > 150 && swapped.block[0] < 90 && swapped.other[0] > 150 && swapped.other[1] < 90, `${swapped.block} ${swapped.other}`);
+  // see-through parts stay see-through
+  const alpha = await seen('profile-alpha.tif');
+  assert.ok(near([alpha.block[3]], [128], 3) && alpha.block[1] > alpha.block[0], `${alpha.block}`);
+  // grey measured as light: 128 comes out much lighter
+  const grey = await seen('profile-grey-linear.tif');
+  assert.ok(near(grey.block.slice(0, 3), [188, 188, 188], 4), `${grey.block}`);
+  // sRGB is what the screen is told anyway, and a profile the engine can't use leaves the picture as it was read
+  for (const file of ['profile-srgb.tif', 'profile-damaged.tif']) {
+    const plain = await seen(file);
+    assert.ok(near(plain.block, [220, 30, 30, 255], 3), `${file} ${plain.block}`);
+  }
+});
+
+test('a phone photo’s clip is offered, plays only when asked, and stops', async (t) => {
+  const motion = (name) => path.join(__dirname, 'motion', name);
+  for (const file of ['motion.jpg', 'IMG_0001.JPG']) {
+    const { page } = await launch(t, motion(file));
+    await until(page, file);
+    assert.ok(await page.locator('#motion').isVisible(), file);
+    assert.strictEqual(await page.locator('#stage video').count(), 0, 'nothing plays by itself');
+    await page.keyboard.press('p');
+    // the picture is red and the clip is blue: what the player shows says the clip is really being decoded
+    // Read in the same step as the wait: the clip is short, and on a slow computer it is gone by the next one.
+    const colour = await (await page.waitForFunction(() => {
+      const video = document.querySelector('#stage video');
+      if (!(video?.currentTime > 0.2)) return null;
+      const c = document.createElement('canvas');
+      c.width = 8; c.height = 8;
+      const g = c.getContext('2d');
+      g.drawImage(video, 0, 0, 8, 8);
+      return [...g.getImageData(4, 4, 1, 1).data];
+    })).jsonValue();
+    assert.ok(colour[2] > 150 && colour[0] < 90, `${file} ${colour}`);
+    await page.waitForSelector('#stage video', { state: 'detached' });           // it ends by itself
+    await page.click('#motion');
+    await page.waitForSelector('#stage video', { state: 'attached' });
+    await page.keyboard.press('Escape');
+    assert.strictEqual(await page.locator('#stage video').count(), 0);
+  }
+  const { page } = await launch(t, motion('still.jpg'));
+  await until(page, 'still.jpg');
+  assert.ok(await page.locator('#motion').isHidden());
+});
+
+test('the offer to be the default viewer opens from the menu, says what can be done, and changes nothing by itself', async (t) => {
+  const { app, page } = await launch(t);
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('default').click());
+  await page.waitForSelector('#default[open]');
+  const text = await page.textContent('#default-text');
+  // An installed .deb or .rpm can set it itself, and ticks the kinds; a run from the source says why it can't.
+  const kinds = await page.locator('#default-kinds input').count();
+  assert.match(text, { win32: /Windows/, darwin: /Finder/, linux: kinds ? /Tick the kinds/ : /desktop/ }[process.platform]);
+  assert.strictEqual(await page.locator('#default-go').isVisible(), process.platform === 'win32' || kinds > 0);
+  await page.click('#default-close');
+  assert.ok(await page.locator('#default').isHidden());
+});
+
 test('TIFF with JPEG inside is read by the window’s own decoder', async (t) => {
   for (const file of ['rgb-jpeg.tif', 'rgb-jpeg-tiles.tif']) {
     const { page } = await launch(t, formats(file));
@@ -812,9 +890,317 @@ test('a downloaded update shows Restart to update, which asks the app to restart
 test('Help has the keyboard shortcuts, and every button has a name', async (t) => {
   const { page } = await launch(t);
   await page.keyboard.press('?');
-  await page.waitForSelector('#keys[open]');
-  assert.match(await page.textContent('#keys'), /Ctrl\+O/);
-  await page.click('#keys-close');
+  await page.waitForSelector('#help[open] [data-page="keys"]:not([hidden])');
+  assert.match(await page.textContent('#help [data-page="keys"]'), /Ctrl\+O/);
+  await page.click('#help-close');
   const nameless = await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => !b.closest('[hidden]') && !(b.getAttribute('aria-label') || b.textContent).trim()).map((b) => b.id || b.outerHTML));
   assert.deepStrictEqual(nameless, []);
+});
+
+// Issue #23: one help, a topic at a time, sized to the window, and closed by its button, Escape or a click outside.
+test('the help shows one topic at a time, fits a small window, and closes three ways', async (t) => {
+  const { app, page } = await launch(t);
+  const open = () => page.evaluate(() => document.getElementById('help').open);
+  await page.keyboard.press('F1');
+  await page.waitForSelector('#help[open]');
+  const shown = () => page.evaluate(() => [...document.querySelectorAll('#help [data-page]')].filter((p) => !p.hidden).map((p) => p.dataset.page));
+  assert.deepStrictEqual(await shown(), ['start']);
+  for (const topic of ['keys', 'types', 'looks', 'privacy', 'trouble']) {
+    await page.click(`#help [data-topic="${topic}"]`);
+    assert.deepStrictEqual(await shown(), [topic]);
+  }
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(420, 360));
+  await page.waitForFunction(() => window.innerWidth <= 440);
+  const inside = () => page.evaluate(() => ['help', 'help-close'].every((id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight + 1 && r.right <= window.innerWidth + 1;
+  }));
+  assert.ok(await inside(), 'the help or its Close button is outside a small window');
+  await page.click('#help-close');
+  assert.strictEqual(await open(), false);
+  await page.keyboard.press('?');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('help').open);
+  await page.keyboard.press('?');
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(() => !document.getElementById('help').open);
+});
+
+// Issue #26: Close Picture, recent pictures (clearable, and able to be turned off), and Theme and Look in the menus.
+test('a picture can be closed, is remembered, and the list can be cleared or turned off', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const recent = () => (fs.existsSync(path.join(user, 'recent.json')) ? JSON.parse(fs.readFileSync(path.join(user, 'recent.json'), 'utf8')) : []);
+  const saved = () => JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
+  const enabled = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i).enabled, id);
+  assert.ok(await enabled('close'));
+  await page.keyboard.press('Control+w');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'nothing');
+  assert.strictEqual(await page.locator('#stage img').count(), 0);
+  assert.strictEqual(await enabled('close'), false);
+  assert.strictEqual(await page.locator('#recent-list li').count(), 1);
+  assert.deepStrictEqual(recent(), [path.join(folder, 'a.jpg')]);
+  // Looking at a picture never writes the settings
+  assert.ok(!fs.existsSync(path.join(user, 'settings.json')));
+  // The page is given names, never a path
+  assert.ok(!(await page.textContent('#recent')).includes(folder));
+  await page.click('#recent-list button');
+  await until(page, 'a.jpg');
+  await choose(app, 'close');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'nothing');
+  await choose(app, 'recent:0');
+  await until(page, 'a.jpg');
+  await choose(app, 'close');
+  await page.click('#recent-clear');
+  await page.waitForSelector('#recent', { state: 'hidden' });
+  assert.deepStrictEqual(recent(), []);
+  await choose(app, 'recent-keep');       // off
+  for (let i = 0; i < 100 && saved().keepRecent !== false; i += 1) await page.waitForTimeout(50);
+  await page.evaluate(() => window.photos.recentOpen(0));
+  await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  assert.deepStrictEqual(recent(), []);
+  assert.strictEqual(saved().keepRecent, false);
+});
+
+test('a theme and a look chosen in the View menu are applied, ticked and remembered', async (t) => {
+  const { app, page } = await launch(t);
+  const ticked = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i).checked, id);
+  await choose(app, 'theme:light');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await choose(app, 'look:glass');
+  await page.waitForFunction(() => document.documentElement.dataset.surface === 'glass');
+  await page.waitForTimeout(200);
+  assert.ok(await ticked('theme:light'));
+  assert.ok(await ticked('look:glass'));
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  const saved = JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
+  assert.deepStrictEqual([saved.theme, saved.look], ['light', 'glass']);
+});
+
+test('the information panel shows what the file and its camera say, and follows the picture', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'exif-'));
+  const jpeg = fs.readFileSync(path.join(folder, 'a.jpg'));
+  fs.writeFileSync(path.join(dir, '1-camera.jpg'), require('./exif-block.cjs').intoJpeg(jpeg));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(dir, '2-plain.png'));
+  const { app, page } = await launch(t, path.join(dir, '1-camera.jpg'));
+  await until(page, '1-camera.jpg');
+  assert.ok(await page.locator('#info-panel').isHidden());
+  await page.keyboard.press('i');
+  const panel = () => page.textContent('#info-list');
+  for (const fact of ['1-camera.jpg', '64 × 48 pixels', '2025-06-01 12:34', 'Testcam One', '1/125 s, f/2.8, ISO 200, 35 mm', '29.42410, -98.49360']) assert.ok((await panel()).includes(fact), fact);
+  await page.keyboard.press('ArrowRight');
+  await until(page, '2-plain.png');
+  assert.ok((await panel()).includes('2-plain.png'));
+  assert.ok(!(await panel()).includes('Testcam'));
+  await choose(app, 'info');
+  await page.waitForSelector('#info-panel', { state: 'hidden' });
+  await page.click('#info');
+  await page.waitForSelector('#info-panel', { state: 'visible' });
+  await choose(app, 'close');
+  await page.waitForSelector('#info-panel', { state: 'hidden' });
+  assert.ok(await page.locator('#info').isHidden());
+});
+
+// Thumbnail strip: off until asked for; made in a process of its own, so one that dies does not touch the viewer.
+test('the thumbnail strip shows the folder, goes to a picture, and survives its maker dying', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'strip-'));
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '1.jpg'));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(dir, '2.png'));
+  fs.writeFileSync(path.join(dir, '3.png'), fs.readFileSync(path.join(folder, 'b.png')).subarray(0, 40));       // damaged
+  fs.writeFileSync(path.join(dir, '4.qoi'), Buffer.from([0x71, 0x6f, 0x69, 0x66, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0xff, 10, 20, 30, 255, 0, 0, 0, 0, 0, 0, 0, 1]));
+  const { app, page } = await launch(t, path.join(dir, '1.jpg'));
+  await until(page, '1.jpg');
+  const windows = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length);
+  assert.ok(await page.locator('#strip').isHidden());
+  assert.strictEqual(await windows(), 1);
+  await page.keyboard.press('t');
+  const pictured = (n) => page.waitForFunction((count) => document.querySelectorAll('#strip img').length === count, n);
+  await pictured(3);
+  assert.strictEqual(await page.locator('#strip-list button').count(), 4);
+  assert.strictEqual(await page.locator('#strip-list button[aria-current]').getAttribute('title'), '1.jpg');
+  assert.strictEqual(await page.textContent('#strip-list li:nth-child(3) span'), 'PNG');
+  await page.click('#strip-list li:nth-child(2) button');
+  await until(page, '2.png');
+  assert.strictEqual(await page.locator('#strip-list button[aria-current]').getAttribute('title'), '2.png');
+
+  // The maker dies; the viewer carries on, and another is made when one is wanted
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => !w.isVisible()).webContents.forcefullyCrashRenderer());
+  await new Promise((done) => setTimeout(done, 500));
+  assert.strictEqual(await windows(), 1);
+  await until(page, '2.png');
+  const other = fs.mkdtempSync(path.join(tmp, 'strip-other-'));
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(other, 'x.jpg'));
+  await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(other, 'x.jpg'));
+  await until(page, 'x.jpg');
+  await pictured(1);
+
+  await choose(app, 'close');
+  await page.waitForSelector('#strip', { state: 'hidden' });
+  await choose(app, 'strip');
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).strip, false);
+  assert.strictEqual(await windows(), 1);
+
+  // With the hidden window still there, closing the viewer must still end the app (a Mac app stays, as is its way)
+  if (process.platform !== 'darwin') {
+    await choose(app, 'strip');
+    // A file not seen before, so that the maker is needed again
+    fs.copyFileSync(path.join(folder, 'b.png'), path.join(other, 'y.png'));
+    fs.rmSync(path.join(other, 'x.jpg'));
+    await app.evaluate(({ app: a }, file) => a.emit('open-file', { preventDefault() {} }, file), path.join(other, 'y.png'));
+    await pictured(1);
+    assert.strictEqual(await windows(), 2);
+    const gone = app.waitForEvent('close', { timeout: 15000 });
+    await app.evaluate(({ BrowserWindow }) => { setTimeout(() => BrowserWindow.getAllWindows().find((w) => w.isVisible()).close(), 50); });
+    await gone;
+  }
+});
+
+test('What’s new opens once after an update, and from Help at any time', async (t) => {
+  const { app, page } = await launch(t);
+  const isOpen = () => page.evaluate(() => Boolean(document.getElementById('whatsNew')?.open));
+  assert.strictEqual(await isOpen(), false, 'nothing on a first run');
+  await page.click('#ask-no');
+  // as if the copy run last had been 1.0.0
+  const data = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  fs.writeFileSync(path.join(data, 'seen.json'), JSON.stringify({ version: '1.0.0' }));
+  const settings = fs.readFileSync(path.join(data, 'settings.json'), 'utf8');
+  await page.reload();
+  await page.waitForSelector('#whatsNew[open]');
+  const text = await page.textContent('#whatsNew');
+  assert.match(text, new RegExp(`What’s new in RT Photos ${require('../package.json').version}`));
+  assert.match(text, /A help centre/);
+  assert.match(text, /Theme picker fixed/);
+  assert.doesNotMatch(text, /The first release/);
+  assert.strictEqual(fs.readFileSync(path.join(data, 'settings.json'), 'utf8'), settings, 'the settings are not rewritten');
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await isOpen(), false);
+  await page.reload();
+  await page.waitForSelector('html[data-ready="1"]');
+  assert.strictEqual(await isOpen(), false, 'only once');
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('whatsnew').click());
+  await page.waitForSelector('#whatsNew[open]');
+});
+
+// ---- Camera and artist files (test/previews/, made by scripts/make-test-camera.py): the real window shows them.
+const previews = (name) => path.join(__dirname, 'previews', name);
+
+test('camera and artist files open in the window, and get thumbnails', async (t) => {
+  const BLOCKS = { red: [220, 40, 40], green: [40, 180, 40], blue: [40, 40, 220] };
+  // what is at the top left and the top right of the picture on screen
+  const corners = (page) => page.evaluate(() => {
+    const shown = document.querySelector('#stage img, #stage canvas');
+    const w = shown.naturalWidth || shown.width;
+    const h = shown.naturalHeight || shown.height;
+    const copy = document.createElement('canvas');
+    copy.width = w; copy.height = h;
+    const g = copy.getContext('2d');
+    g.drawImage(shown, 0, 0, w, h);
+    return [[w / 4, h / 4], [(3 * w) / 4, h / 4]].map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3));
+  });
+  const names = ['camera.nef', 'camera.raf', 'camera-turned.cr2', 'drawing.ora', 'painting.kra', 'layout.sketch', 'art.procreate', 'app.icns', 'rgb.psd', 'dxt5.dds', 'light.hdr', 'zip.exr'];
+  const labels = ['Camera RAW preview', 'Camera RAW preview', 'Camera RAW preview', 'OpenRaster', 'Krita', 'Sketch preview', 'Procreate preview', 'Mac icon', 'Photoshop', 'DDS', 'Radiance HDR', 'OpenEXR'];
+  for (const [i, file] of names.entries()) {
+    const { page } = await launch(t, previews(file));
+    const shown = await until(page, file);
+    const turned = file.includes('turned');
+    assert.ok(shown.facts.startsWith(`${labels[i]}, ${turned ? '48 × 64' : '64 × 48'}`), `${file}: ${shown.facts}`);
+    // turned a quarter to the right, the bottom left (blue) comes to the top left
+    const want = turned ? [BLOCKS.blue, BLOCKS.red] : [BLOCKS.red, BLOCKS.green];
+    const seen = await corners(page);
+    assert.ok(seen.every((got, k) => near(got, want[k], 8)), `${file}: ${seen.join(' | ')}`);
+  }
+  const dir = fs.mkdtempSync(path.join(tmp, 'previews-'));
+  for (const file of ['camera.nef', 'drawing.ora', 'rgb.psd', 'zip.exr']) fs.copyFileSync(previews(file), path.join(dir, file));
+  const { page } = await launch(t, path.join(dir, 'camera.nef'));
+  await until(page, 'camera.nef');
+  await page.keyboard.press('t');
+  await page.waitForFunction(() => document.querySelectorAll('#strip img').length === 4);
+});
+
+// ---- Save a copy, Copy Picture and the slideshow.
+test('a copy is saved in the chosen kind and size, turned as shown, and the original is never written', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'save-'));
+  const original = path.join(dir, 'picture.tif');
+  fs.copyFileSync(formats('rgb-plain.tif'), original);
+  const before = fs.readFileSync(original);
+  const { app, page } = await launch(t, original);
+  await until(page, 'picture.tif');
+  // The system's Save box, answered by the test: it remembers what it was offered
+  const answer = (name) => app.evaluate(({ dialog }, file) => {
+    dialog.showSaveDialog = async (win, options) => { globalThis.offered = options.defaultPath; return file ? { canceled: false, filePath: file } : { canceled: true }; };
+  }, name);
+  const save = async (kind, size = '0') => {
+    await page.selectOption('#save-format', kind);
+    await page.selectOption('#save-size', size);
+    await page.evaluate(() => { document.getElementById('save-result').textContent = ''; });
+    await page.click('#save-go');
+    await page.waitForFunction(() => !document.getElementById('save-go').disabled);
+    return page.textContent('#save-result');
+  };
+  await choose(app, 'save-copy');
+  await page.waitForSelector('#save[open]');
+  await answer(path.join(dir, 'out.png'));
+  assert.strictEqual(await save('png'), 'Saved as out.png');
+  assert.strictEqual(await app.evaluate(() => globalThis.offered), path.join(dir, 'picture copy.png'));
+  const png = fs.readFileSync(path.join(dir, 'out.png'));
+  assert.deepStrictEqual([png.toString('latin1', 1, 4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG', 64, 48]);
+  // no ending typed: the right one is added
+  await answer(path.join(dir, 'smaller'));
+  assert.strictEqual(await save('jpg'), 'Saved as smaller.jpg');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'smaller.jpg')).readUInt16BE(0), 0xffd8);
+  await answer(path.join(dir, 'web.webp'));
+  assert.strictEqual(await save('webp'), 'Saved as web.webp');
+  // the open picture itself is refused, and a cancelled box writes nothing
+  await answer(original);
+  assert.match(await save('png'), /^Saved as picture\.tif\.png$/);
+  await answer(null);
+  assert.strictEqual(await save('jpg'), '');
+  assert.deepStrictEqual(fs.readFileSync(original), before);
+  await page.click('#save-close');
+  // turned a quarter, the copy is taller than it is wide
+  await page.keyboard.press('r');
+  await choose(app, 'save-copy');
+  await answer(path.join(dir, 'turned.png'));
+  assert.strictEqual(await save('png'), 'Saved as turned.png');
+  const turned = fs.readFileSync(path.join(dir, 'turned.png'));
+  assert.deepStrictEqual([turned.readUInt32BE(16), turned.readUInt32BE(20)], [48, 64]);
+  await page.click('#save-close');
+  // and the clipboard gets what is on screen
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await choose(app, 'copy');
+  const copied = () => app.evaluate(async ({ clipboard }) => {
+    const item = (await clipboard.read()).find((one) => one.types.includes('image/png'));
+    if (!item) return null;
+    const bytes = Buffer.from(await (await item.getType('image/png')).arrayBuffer());
+    return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  });
+  let size = null;
+  for (let i = 0; i < 50 && !size; i += 1) {
+    await new Promise((done) => setTimeout(done, 100));
+    size = await copied();
+  }
+  assert.deepStrictEqual(size, [48, 64]);
+});
+
+test('a slideshow moves through the folder, passes a damaged picture, and ends with Esc', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'slides-'));
+  fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '1.jpg'));
+  fs.writeFileSync(path.join(dir, '2.png'), fs.readFileSync(path.join(folder, 'b.png')).subarray(0, 40));
+  fs.copyFileSync(path.join(folder, 'b.png'), path.join(dir, '3.png'));
+  const { app, page } = await launch(t, path.join(dir, '1.jpg'));
+  await until(page, '1.jpg');
+  await choose(app, 'speed-3');
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).slideSeconds, 3);
+  await page.keyboard.press('s');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.slideshow), 'on');
+  await until(page, '2.png', 'problem');
+  await until(page, '3.png');
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await page.evaluate(() => document.documentElement.dataset.slideshow), 'off');
+  await new Promise((done) => setTimeout(done, 3500));
+  assert.strictEqual(await page.textContent('#name'), '3.png');
 });
