@@ -4,6 +4,19 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
+### In short
+- **All your pictures at once.** Press G to see the whole folder as a grid, sort it and find by name. Nothing in the folder is changed.
+- **New colours.** 14 colour families, with Light, Dark or Auto chosen on its own.
+- **The looks are drawn again**, so the bars look quite different in several of them.
+
+### Changed
+
+- The colours are now 14 families, each with a light and a dark version, and Light, Dark or Auto is chosen apart from them (recon-theme 0.12.0). A theme that was taken out is replaced by its family, and you are told once.
+- The looks are drawn again, with rounded corners; bars look quite different in Metallic, Neon Glow, Retro CRT, Holographic and Carbon.
+- The Theme button is the one every Recon Towers app has.
+
 ### Added
 
 - All the pictures in the folder at once (G, or View, All Pictures in Folder): sort by name, date changed, size or type, and find by part of a name. Nothing in the folder is changed.

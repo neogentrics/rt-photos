@@ -14,9 +14,9 @@ Taken on Linux from the real app (`node scripts/make-screenshots.cjs`), with pic
 
 | | |
 |---|---|
-| ![A picture open in the Night theme](docs/screenshots/viewer-dark.png) | ![A picture open in the Paper theme](docs/screenshots/viewer-light.png) |
-| ![The message for a kind it cannot open yet](docs/screenshots/cannot-open.png) | ![The Crystal look in the Blue theme, with orange buttons](docs/screenshots/crystal-blue.png) |
-| ![The theme and look pop-up: the looks, then every theme in one plain list](docs/screenshots/theme-picker.png) | |
+| ![A picture open in the Recon colours, dark](docs/screenshots/viewer-dark.png) | ![A picture open in the Recon colours, light](docs/screenshots/viewer-light.png) |
+| ![The message for a kind it cannot open yet](docs/screenshots/cannot-open.png) | ![The Crystal look in the Ocean colours](docs/screenshots/crystal-blue.png) |
+| ![The Theme pop-up: light, dark or auto, the colour families, the looks and the typefaces](docs/screenshots/theme-picker.png) | |
 
 - [Roadmap](ROADMAP.md): every version and feature
 - [Design note](docs/design-note.md): how it works, formats, licences, safety

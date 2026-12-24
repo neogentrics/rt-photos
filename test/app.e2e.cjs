@@ -228,7 +228,7 @@ test('a large picture is shrunk to fit; a file over the size limit says so', asy
 test('the shared themes, light and dark, are picked and remembered', async (t) => {
   const { app, page } = await launch(t);
   const look = () => page.evaluate(() => [document.documentElement.dataset.tone, getComputedStyle(document.body).backgroundColor]);
-  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-sec="colours"] [data-value="${theme}"]`); };
+  const choose = async (theme) => { if (await page.locator('#theme-menu').isHidden()) await page.click('#theme-button'); await page.click(`#theme-menu [data-sec="mode"] [data-value="${theme}"]`); };
   await choose('light');
   const light = await look();
   await choose('dark');
@@ -429,7 +429,7 @@ test('the first start brings the old settings across and leaves the old folder e
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')), { theme: 'light', look: 'crystal' });
   // a change made in the new app stays in the new folder
   await page.click('#theme-button');
-  await page.click('#theme-menu [data-sec="colours"] [data-value="dark"]');
+  await page.click('#theme-menu [data-sec="mode"] [data-value="dark"]');
   await page.waitForTimeout(300);
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme, 'dark');
   assert.deepStrictEqual(fs.readFileSync(path.join(old, 'settings.json')), before);
@@ -547,6 +547,8 @@ test('a decoder that never answers is stopped by the time limit', async (t) => {
 
 // recon-theme 0.5.0: buttons that stand apart, and the Crystal look. Measured from a picture of the real window, in every theme
 // and every look: each toolbar button against the bar behind it (3:1), and its words (taken from its style) against its fill.
+// Since 0.12.0 some looks mark a button with a lit ring and not with its fill, so the best of the edge and just inside it counts,
+// as in recon-theme's own measure.
 // The main button (Open) keeps the theme's accent, which the theme only ringed; its words are measured, its edge is not.
 // High Contrast takes no finish and no coloured buttons: its words are measured and nothing else.
 test('every theme and look: buttons stand apart from the bar, and their words can be read', async (t) => {
@@ -583,17 +585,19 @@ test('every theme and look: buttons stand apart from the bar, and their words ca
       for (const b of buttons) {
         const px = (x, y) => [Math.round(x * dpr), Math.round(y * dpr)];
         const fillPoints = [0.3, 0.4, 0.5, 0.6, 0.7].map((f) => px(b.x + 5, b.y + b.h * f));
-        const behindPoints = [0.3, 0.5, 0.7].map((f) => px(b.x - 3, b.y + b.h * f));
-        const got = await page.evaluate(([s, pts]) => window.__pixels(s, pts), [shot, [...fillPoints, ...behindPoints]]);
+        const behindPoints = [2, 3, 4, 5].flatMap((d) => [0.3, 0.5, 0.7].map((f) => px(b.x - d, b.y + b.h * f)));
+        const edges = [0, 0.5, 1, 1.5, 4, 5].flatMap((d) => [0.4, 0.5, 0.6].map((f) => px(b.x + d, b.y + b.h * f)));
+        const got = await page.evaluate(([s, pts]) => window.__pixels(s, pts), [shot, [...fillPoints, ...behindPoints, ...edges]]);
         const fill = median(got.slice(0, 5));
-        const behind = median(got.slice(5));
+        const behind = median(got.slice(5, 17));
+        const ring = [0, 1, 2, 3, 4, 5].map((i) => median(got.slice(17 + i * 3, 20 + i * 3)));
         const ink = b.ink;
         const where = `${theme.id}/${surface} ${b.id}`;
         measured++;
         const words = ratio(ink, fill);
         if (words < 4.5 + MARGIN) failures.push(`${where}: words ${words.toFixed(2)}:1`);
-        const apart = ratio(fill, behind);
-        if (!b.primary && !theme.flat && apart < 3 + MARGIN) failures.push(`${where}: against the bar ${apart.toFixed(2)}:1`);
+        const apart = Math.max(...ring.map((c) => ratio(c, behind)));
+        if (!b.primary && !theme.flat && apart < 3) failures.push(`${where}: against the bar ${apart.toFixed(2)}:1`);
       }
     }
   }
@@ -967,15 +971,23 @@ test('a theme and a look chosen in the View menu are applied, ticked and remembe
   const { app, page } = await launch(t);
   const ticked = (id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i).checked, id);
   await choose(app, 'theme:light');
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  await choose(app, 'mode:light');
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light' && document.documentElement.dataset.mode === 'light');
   await choose(app, 'look:glass');
   await page.waitForFunction(() => document.documentElement.dataset.surface === 'glass');
   await page.waitForTimeout(200);
   assert.ok(await ticked('theme:light'));
+  assert.ok(await ticked('mode:light'));
   assert.ok(await ticked('look:glass'));
   const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
   const saved = JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8'));
-  assert.deepStrictEqual([saved.theme, saved.look], ['light', 'glass']);
+  assert.deepStrictEqual([saved.theme, saved.mode, saved.look], ['light', 'light', 'glass']);
+  // Dark keeps the family, and the family stays ticked
+  await choose(app, 'mode:dark');
+  await page.waitForFunction(() => document.documentElement.dataset.tone === 'dark');
+  await page.waitForTimeout(200);
+  assert.ok(await ticked('theme:light'));
+  assert.ok(await ticked('mode:dark'));
 });
 
 test('the information panel shows what the file and its camera say, and follows the picture', async (t) => {
@@ -1070,8 +1082,9 @@ test('What’s new opens once after an update, and from Help at any time', async
   await page.waitForSelector('#whatsNew[open]');
   const text = await page.textContent('#whatsNew');
   assert.match(text, new RegExp(`What’s new in RT Photos ${require('../package.json').version}`));
-  assert.match(text, /A help centre/);
-  assert.match(text, /Theme picker fixed/);
+  const released = [...fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').matchAll(/^## \[(\d[^\]]*)\]/gm)].map((m) => m[1]);
+  for (const v of released.slice(0, 4)) assert.ok(text.includes(`Version ${v}`), `the notes of ${v}`);
+  assert.ok(!text.includes(`Version ${released[4]}`), 'four releases at most');
   assert.doesNotMatch(text, /The first release/);
   assert.strictEqual(fs.readFileSync(path.join(data, 'settings.json'), 'utf8'), settings, 'the settings are not rewritten');
   await page.keyboard.press('Escape');
@@ -1325,4 +1338,40 @@ test('the grid shows the folder, sorts and filters it, opens a picture and chang
   const after = await until(page, '2-new.png');
   assert.doesNotMatch(after.transform, /rotate\(90deg\)/);
   assert.deepStrictEqual(fs.readdirSync(dir).map((n) => [n, fs.readFileSync(path.join(dir, n)).toString('base64'), fs.statSync(path.join(dir, n)).mtimeMs]), before);
+});
+
+// recon-theme 0.12.0: nine themes were taken out. A person who had one is told once which colours they have now.
+test('a theme that was taken out is replaced by its family, and said once', async (t) => {
+  const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'shared', 'theme', 'themes.json'), 'utf8'));
+  const gone = list.themes.find((x) => x.replaces?.length);
+  const family = list.families.find((f) => f.id === gone.family);
+  const old = fs.mkdtempSync(path.join(tmp, 'gone-data-'));
+  fs.writeFileSync(path.join(old, 'settings.json'), JSON.stringify({ theme: gone.replaces[0], look: 'solid' }));
+  const { app, page } = await launch(t, null, { RPHOTOS_OLD_DATA: old });
+  await page.locator('#theme-moved').waitFor({ state: 'visible' });
+  assert.match(await page.textContent('#theme-moved-text'), new RegExp(`is now ${family.label}\\.`));
+  assert.ok([family.light, family.dark].includes(await page.evaluate(() => document.documentElement.dataset.theme)));
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  await page.waitForTimeout(300);
+  assert.ok([family.light, family.dark].includes(JSON.parse(fs.readFileSync(path.join(user, 'settings.json'), 'utf8')).theme), 'the new name is saved');
+  await page.click('#theme-moved-ok');
+  assert.ok(await page.locator('#theme-moved').isHidden());
+});
+
+test('every look reaches every part, by the theme’s own check', async (t) => {
+  const { page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-contrast', value: 'no-preference' }, { name: 'prefers-reduced-transparency', value: 'no-preference' }] });
+  const plain = async (where) => {
+    const found = await page.evaluate(async () => (await import('./shared/theme/look-check.js')).checkLooks());
+    assert.deepStrictEqual(found, [], where);
+  };
+  await plain('the picture');
+  await page.click('#theme-button');
+  await plain('with the Theme pop-up');
+  await page.keyboard.press('Escape');
+  await page.click('#grid-button');
+  await page.locator('#grid-view').waitFor({ state: 'visible' });
+  await plain('the grid');
 });

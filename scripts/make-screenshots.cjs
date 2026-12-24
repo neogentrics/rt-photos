@@ -28,6 +28,7 @@ async function run(file, shoot) {
     await page.waitForSelector('html[data-ready="1"]');
     await page.waitForFunction(() => document.documentElement.dataset.shown, null, { timeout: 30000 });
     await page.waitForTimeout(400);
+    if (await page.locator('#whatsNew[open]').count()) await page.keyboard.press('Escape');      // not part of any picture
     await shoot(page);
   } finally { await app.close(); fs.rmSync(user, { recursive: true, force: true }); }
 }

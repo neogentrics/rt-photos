@@ -1,30 +1,43 @@
 {
   "source": "neogentrics/recon-theme",
-  "tag": "v0.7.2",
-  "commit": "ac5f6c5a66526dd05329970d6570315f916f30b2",
+  "tag": "v0.12.0",
+  "commit": "364f764443ef97eba7ffeb199e4c5d274253060b",
   "into": "src/renderer/shared",
   "pieces": {
     "theme": {
       "dependencies": {},
       "files": {
-        "backdrop.css": "980af392be83ddf35fca7025761566daf669744501c4589a52d607251d6a4548",
-        "brand.js": "ea3fe941098cb553f1d7f49e4335057e696959ca572b2a4821b9c719d7214392",
-        "buttons.css": "020e14cd64a9955c8dd47c8350b322ad1216ba3f0c09252a5c624a26cb41731c",
-        "carbon.css": "6c4aa4e10e503c869446c185077bd71b4986616cac6d15d07bb0172ef95924e9",
-        "crystal-colors.json": "dec6cd37311748b49b8aae88b455343d2dc1e8fe3e7daa842c94fb765e142e09",
-        "crystal.css": "a389aaa33eed3e12ad49f3bff2fb85d04615357ecf889b031fd622e3c8309328",
-        "crystal.json": "b6a3e0ba8487594fc576dbc8c32c8e6dcce2e8cb867bf732d7ca22c99e4588aa",
-        "glass.css": "18944e09cf98dea09f0412e8be22f6d034db31a7a8081e8c95cabd94126d2df2",
-        "holographic.css": "b29b9d004c85be13d02c3ccbb6b9d69e148a7d7acbb49f441548b4c00a373023",
-        "looks.json": "7ee05e202fdb7f14c548b9e7995dee564697d37c28b6f8cc29f91365764fafcf",
-        "matte.css": "311a4ad14de4a872cb8c00d19300153c929f23324a9fbb1632f5088f4a26e04e",
-        "metallic.css": "45f9341d03cf71e37f7ca69c7cd97ed84768589532b351f1d620d922a701015c",
-        "neon.css": "ad526fed54d06ec4905e1d2d40e3a61e9e24111cefc3328adbe6a0fac3d40a31",
-        "picker.css": "5b5ed49d966200f3bac92efa728c1c6aa1b7fe98790870e04eeee8880a3b6718",
-        "picker.js": "0c2ee3723e7ae10067b2b6feb129a4585068fe94bf7544218cf07227f3fc5ab2",
-        "retro.css": "e9dc476652bcacfcad260439ae4ce905424da11c596950efce57887fb1e32c03",
-        "theme.css": "d7fa0046e75833279f17d71687d9cea620ad99527d1a6e41ecf5c2121498f661",
-        "themes.json": "46b80aa14e10a27752c83af77f8ccd51db18e1519f4e57719366977f732be9e0"
+        "backdrop.css": "93d76fcb76118e1f1d0be5b92579a1014306764ee9d48a340e534a71012e1d35",
+        "brand.js": "657e20fb73b7f5d0562600bcef03de2e44f02b396a138272b5fe191c5846073a",
+        "buttons.css": "64dddc12b0e515af7ef67a1ce9fa7b1286016fab9bd6a57dc5e85f3f0862c626",
+        "carbon.css": "a7bb5ca54c0acc3b0b64cc0352d10dffac833a697fb2239d9010d33358f8b882",
+        "crystal-colors.json": "118bf7336aed6e86b870adca52789e59223f747433a14928b5adcfb84431a9d1",
+        "crystal.css": "62003b1495c52602c8dbc32b555e6df72eeeabb6c24f3506930c4e0b85a0623e",
+        "crystal.json": "ca8fe9490db539af4eb953d0f2df3e428f5036d43ae057380c1bf906d980e299",
+        "foil.svg": "44bf570cddd24e93e2f7a11f5019cf088db1dc5b30447201172a5be49c2517d3",
+        "glass.css": "3da2133b8893a8f50def6d047de5dc398ef829ab1cab68d2a09622042d6014fd",
+        "holographic.css": "98e8103fbc3c9d0ec9e908a9654a86912a21c627caceeb40bc8b2fe34227027a",
+        "look-check.js": "939c21eb0ac1182029299731cec90dfd716e73904cf1b3a826894ef7c9368f4c",
+        "looks.css": "8f406c89eb102caa4abd9fe066c65ae8a87ffde123e7ba0d40f71bdb3a40bfc5",
+        "looks.json": "86d39b15e0834c0e7512cde30fb82803b9b2a7e179abba029dc46c3970ed4d2a",
+        "matte.css": "a48dcb5fd4b825c03bc3774d565c9a7c4c7b65d0ddf88f7cbfd284c755ee51d1",
+        "metallic.css": "3b6c0228ea8b620e79886df2dd56388004b43da9860e0563f6698a7e902c86f0",
+        "neon.css": "3478c85622944b248d592ac538ca3ae145cdabf75f7228c1286a44c8ec0969a2",
+        "picker.css": "8419e204098d462156a4dda953620f6b4577dc963c4903ca77ebe730789270f6",
+        "picker.js": "0ab948280f03d7019dfc3e64f06ca2e6654e5bb6c5d3c1d53cac26d0d17d467f",
+        "preferences.js": "7bfc3dce4d2a6fabeba60ddf590b5d0e0babed4c64ad02460fa41999144b141f",
+        "retro.css": "5667e308d7ca5f89a8d09049a0dc83131a1c506732489a2dd0ec06e6c443673c",
+        "ribbon.js": "cd53a7add1284cc65c70d67883ff46a3b8f1bbb6f7ffd819e50b8afe17c6587d",
+        "settings.css": "9d5bbf24bbbe726995988d2de655162b449b1f31cbe66f7c9013223757a9766c",
+        "shape.css": "629e44897eb91de433fe890bb54792e8511343ba43cd996f5e2b939a9958958a",
+        "shell-check.js": "4940db34bcc6cb9c198f4861c4500d09e49e0f15078ae48d1da93f312b9406ad",
+        "shell-colors.json": "bb0e803c7f8938f2d2dcc38ee9f31043a2f5ad182350669f87d17045ea27d8c9",
+        "shell.css": "8fb894bba6e16e8fa286dd5a36db2a2eee2b36fad9d38b4433c1833ae45c6408",
+        "shell.js": "af1b25254fa7d5f1b7a1957606aae6d413bdf8f9645d86bbcb132dd5a5f79dcc",
+        "theme-button.js": "9764e744396907ad72c4857725f2d31d893e0f11d0aab3c571e3b1bf85e15e39",
+        "theme.css": "a5096cc0d110600a4b894fdd32b7814b7fb6708c3508a0c93b4a3ab116fb46db",
+        "themes.json": "06cf1be1cd72bfa7697e0aa4eb7687635569b3c6a2997b534b3dcf8bfdac7b44",
+        "tips.js": "c243cccd18d15ed6ec6f7756cb5cd434645758200a367902f5b469b15a137ede"
       }
     },
     "fonts": {
@@ -91,5 +104,5 @@
       }
     }
   },
-  "hash": "7a68d0012ca9fbb59f30700e0a0c2a1b7c181064542e0169a616262ce1413ad1"
+  "hash": "16d2a6dc04a4b76e9a91e1b673c2f1f17c4c672a08630bdea5883523fc7a1b9f"
 }
