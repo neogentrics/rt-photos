@@ -163,7 +163,7 @@ function markStrip(index) {
   }
 }
 $('strip').addEventListener('wheel', (event) => { $('strip').scrollLeft += event.deltaY; }, { passive: true });
-function setFolder(names) { strip.names = names; strip.at = -1; buildStrip(); }
+function setFolder(names) { window.Grid.close(); $('grid-button').hidden = !names.length; strip.names = names; strip.at = -1; buildStrip(); }
 function setStrip(on) { strip.on = on; buildStrip(); }
 
 /** The buttons that turn the pages of a picture that has several, shown only for one that does. */
@@ -251,7 +251,7 @@ function fitScale() {
 }
 
 function draw() {
-  if (!view.img) return;
+  if (!view.img || stage.hidden) return;       // no size to fit while the grid has its place
   if (view.fitted) Object.assign(view, { scale: fitScale(), x: 0, y: 0 });
   // The picture can't be dragged out of sight.
   const w = (sideways() ? view.height : view.width) * view.scale;
@@ -462,10 +462,12 @@ const BUTTONS = {
   'save-copy': () => openSave(),
   copy: () => copyShown(),
   slideshow: () => slideshow(!slides.on),
+  grid: () => window.Grid.toggle(),
 };
 $('info-close').addEventListener('click', () => toggleInfo(false));
 // Some of these are menu and keyboard commands only, with no button on the bar.
 for (const [id, act] of Object.entries(BUTTONS)) $(id)?.addEventListener('click', act);
+$('grid-button').addEventListener('click', BUTTONS.grid);       // its id is not its command: "grid" is the view itself
 
 /** The list of kinds, from the app's own table, and a line of it on the empty window. */
 function setUpTypes({ opens, notYet }) {
@@ -635,16 +637,19 @@ function onMenu(command) {
   document.getElementById('whatsNew')?.close();
   const [what, value] = command.split(':');
   if (value) { chooseLook({ [what]: value }); return; }
+  // A command for the picture leaves the grid first, so that what it does is seen.
+  if (!['grid', 'open', 'full', 'check-updates'].includes(command)) window.Grid.close();
   BUTTONS[command]?.();
 }
 
 const KEYS = {
   '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
-  0: 'fit', 1: 'actual', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+  0: 'fit', 1: 'actual', g: 'grid', G: 'grid', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
   if (event.target.tagName === 'SELECT' || help.open || aboutBox.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
+  if (window.Grid.isOpen() && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') && window.Grid.key(event)) return;
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
@@ -689,7 +694,10 @@ document.addEventListener('drop', (event) => {
 });
 
 new ResizeObserver(draw).observe(stage);
-window.photos.onPicture(picture);
+// A narrow window wraps the toolbar onto two lines; the theme menu hangs below it, never over its own button.
+const bar = document.querySelector('header.toolbar');
+new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`)).observe(bar);
+window.photos.onPicture((p) => { window.Grid.close(); picture(p); });
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);

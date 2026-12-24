@@ -221,11 +221,13 @@ async function read(file) {
 // The thumbnail strip: off until asked for, since it reads the other pictures in the folder as well.
 const thumbs = createThumbs({ read, limits });
 const stripOn = () => readSettings().strip === true;
+let gridOpen = false;          // the grid asks for small pictures too, only while it is up
+const smallWanted = () => stripOn() || gridOpen;
 const folderNames = () => list.files.map((f) => path.basename(f));
 function toggleStrip() {
   const on = !stripOn();
   writeSettings({ ...readSettings(), strip: on });
-  if (!on) thumbs.stop();
+  if (!on && !gridOpen) thumbs.stop();
   buildMenu();
   win?.webContents.send('strip', on);
 }
@@ -337,7 +339,7 @@ async function choose() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1000,
+    width: 1040,
     height: 720,
     minWidth: 420,
     minHeight: 360,
@@ -444,7 +446,20 @@ function start() {
   ipcMain.handle('copy-picture', (event, bytes) => event.sender === win?.webContents && copyPicture(bytes));
   ipcMain.handle('thumb', (event, i) => {
     const { files } = list;
-    return event.sender === win?.webContents && stripOn() && Number.isInteger(i) && files[i] ? thumbs.get(files[i], () => list.files !== files) : null;
+    return event.sender === win?.webContents && smallWanted() && Number.isInteger(i) && files[i] ? thumbs.get(files[i], () => list.files !== files || !smallWanted()) : null;
+  });
+  // Names, sizes and dates of the folder's pictures, for the grid. Paths stay here.
+  ipcMain.handle('grid', async (event, on) => {
+    if (event.sender !== win?.webContents) return null;
+    gridOpen = on === true;
+    if (!gridOpen) { if (!stripOn()) thumbs.stop(); return null; }
+    const { files, index } = list;
+    if (!files.length) { gridOpen = false; return null; }
+    const found = await Promise.all(files.map(async (file) => {
+      const stat = await fs.promises.stat(file).catch(() => null);
+      return { name: path.basename(file), size: stat?.size || 0, modified: stat?.mtimeMs || 0 };
+    }));
+    return list.files === files ? { files: found, index } : null;
   });
   ipcMain.handle('go', (event, i) => {
     if (!Number.isInteger(i) || i < 0 || i >= list.files.length) return null;

@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('photos', {
   onSlideSeconds: on('slide-seconds'),
   thumb: (i) => ipcRenderer.invoke('thumb', i),
   go: (i) => ipcRenderer.invoke('go', i),
+  grid: (on_) => ipcRenderer.invoke('grid', on_),
   onFolder: on('folder'),
   onStrip: on('strip'),
   onClosed: on('closed'),

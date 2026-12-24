@@ -60,6 +60,7 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         line,
         item('info', 'Picture Information', 'I', { enabled: hasPicture }),
         item('motion', 'Play Clip', 'P', { enabled: hasPicture }),
+        item('grid', 'All Pictures in Folder', 'G', { enabled: hasPicture }),
         { id: 'strip', label: 'Thumbnail Strip', type: 'checkbox', checked: strip, accelerator: 'T', registerAccelerator: false, click: toggleStrip },
         item('full', 'Full Screen', 'F'),
         line,
