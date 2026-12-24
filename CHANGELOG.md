@@ -2,33 +2,23 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
-## [Unreleased]
-
-### Added
-- A thumbnail strip for the folder (T), off until asked for.
-- Colour profiles in TIFF files are applied.
-- A Play clip button for motion photos and Live Photos. Nothing plays by itself.
-- File, Make Default Viewer.
-- Camera RAW files (CR2, CR3, NEF, ARW, DNG, RAF, ORF, RW2 and others), showing the preview the camera stored.
-- Photoshop PSD and PSB, Krita, OpenRaster, Sketch and Procreate files, showing their flattened picture.
-- Mac icons (ICNS), Radiance HDR, OpenEXR and DDS.
-- File, Save a Copy As: JPEG, PNG or WebP, turned as shown, full size or smaller. The original is never changed.
-- Copy Picture, and a slideshow of the folder.
-
-## [1.1.0] - 2026-12-23
+## [1.2.0-alpha.1] - 2026-12-23
 
 ### In short
-- **A help centre.** Help with topics, sized to the window.
-- **Picture information.** Size, date, camera and location, read on your computer (press I).
-- **Recent pictures.** Open Recent and Close Picture are in the File menu.
-- **Open with.** RT Photos is in your system’s “Open with” list.
+- **A test build of 1.1 and 1.2.** Not a release: try it and say what’s wrong.
+- **Camera RAW, Photoshop, Krita** and other artist files now open.
+- **Save a copy** as JPEG, PNG or WebP (Ctrl+S), and a slideshow (press S).
+- **Thumbnail strip** (T), picture information (I), help, recent pictures.
 
 ### Added
-- A help centre with topics: getting started, keys, file types, looks, privacy and troubleshooting.
-- An information panel: size, date, camera, settings and location from the picture’s own notes.
-- Recent pictures, Close Picture, and Theme and Look in the menus. The recent list can be cleared or turned off.
-- RT Photos in the “Open with” list of Windows, Linux and macOS, without taking over any file type.
-- This window.
+- Camera RAW files, showing the preview the camera stored.
+- Photoshop PSD and PSB, Krita, OpenRaster, Sketch and Procreate files, showing their flattened picture.
+- Mac icons, Radiance HDR, OpenEXR and DDS.
+- File, Save a Copy As: JPEG, PNG or WebP, turned as shown. The original is never changed.
+- Copy Picture, and a slideshow of the folder.
+- A help centre, picture information, a thumbnail strip, recent pictures and Open with.
+- Motion and Live Photos get a Play clip button. TIFF colour profiles are applied.
+- File, Make Default Viewer.
 
 ## [1.0.2] - 2026-12-23
 

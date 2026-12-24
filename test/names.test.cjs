@@ -14,7 +14,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const OLD = /Recon[ -]?Photos|recon[-_]?photos|ReconPhotos|recontowers\.photos/i;
-const ALLOWED = [/^build\/legacy\.config\.cjs$/, /^build\/linux-after-install-legacy\.sh$/, /^test\/legacy-config\.test\.cjs$/, /^scripts\/ci-(upgrade-\w+\.(ps1|sh)|check-settings\.cjs)$/, /^docs\/releases\/v(0\.2\.0-alpha\.\d+|1\.\d+\.\d+)\.md$/, /^src\/main\/migrate\.js$/, /^test\/migrate\.test\.cjs$/, /^docs\/releases\/v0\.1\.0-alpha\.\d+\.md$/, /^docs\/decisions\.md$/, /^test\/names\.test\.cjs$/];
+const ALLOWED = [/^build\/legacy\.config\.cjs$/, /^build\/linux-after-install-legacy\.sh$/, /^test\/legacy-config\.test\.cjs$/, /^scripts\/ci-(upgrade-\w+\.(ps1|sh)|check-settings\.cjs)$/, /^docs\/releases\/v(0\.2\.0-alpha\.\d+|1\.\d+\.\d+(-alpha\.\d+)?)\.md$/, /^src\/main\/migrate\.js$/, /^test\/migrate\.test\.cjs$/, /^docs\/releases\/v0\.1\.0-alpha\.\d+\.md$/, /^docs\/decisions\.md$/, /^test\/names\.test\.cjs$/];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist']);
 const TEXT = /\.(js|cjs|mjs|json|html|css|md|svg|yml|yaml|nsh|sh|py|txt)$|^LICENSE$/;
 
