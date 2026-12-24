@@ -1267,5 +1267,8 @@ test('Help, Theme and About are one size, taken from the window', async (t) => {
   await resize(1600, 1000);
   const large = await sizes();
   check(large);
-  assert.ok(large[0][0] > small[0][0] * 1.5 && large[0][1] > small[0][1] * 1.3, `the boxes did not grow: ${JSON.stringify([small, large])}`);
+  // A short CI screen (the macOS runners') cannot give the window the height asked for: judge the height by what it got.
+  const taller = large[0][3] / small[0][3];
+  const grewDown = taller > 1.3 ? large[0][1] > small[0][1] * 1.3 : large[0][1] >= small[0][1];
+  assert.ok(large[0][0] > small[0][0] * 1.5 && grewDown, `the boxes did not grow: ${JSON.stringify([small, large])}`);
 });
