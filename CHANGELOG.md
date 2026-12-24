@@ -2,6 +2,18 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
+## [1.2.1] - 2026-12-24
+
+### In short
+- The Open box now starts in the folder of the picture you are looking at.
+- A click outside the Save a Copy box or the default viewer box closes it, as Help already did.
+- About names Recon Towers Software.
+
+### Fixed
+- The Open box started in the home or Downloads folder instead of beside the picture on screen.
+- Save a Copy and “Make RT Photos the default” stayed open when clicking outside them.
+- About said “Recon Towers Dev Department”; the public name is Recon Towers Software.
+
 ## [1.2.0] - 2026-12-24
 
 ### In short

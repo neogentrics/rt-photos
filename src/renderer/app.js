@@ -501,11 +501,13 @@ function openHelp(topic) {
 }
 for (const button of help.querySelectorAll('[data-topic]')) button.addEventListener('click', () => showTopic(button.dataset.topic));
 $('help-close').addEventListener('click', () => help.close());
-// A click outside the box (on what is dimmed behind it) closes it.
-help.addEventListener('click', (event) => {
-  const box = help.getBoundingClientRect();
-  if (event.target === help && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) help.close();
-});
+// A click outside a box (on what is dimmed behind it) closes it: Help, Save a Copy and the default viewer offer alike.
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('click', (event) => {
+    const box = dialog.getBoundingClientRect();
+    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
+  });
+}
 
 $('recent-clear').addEventListener('click', () => window.photos.recentClear());
 $('recent-off').addEventListener('click', () => window.photos.recentKeep(false));

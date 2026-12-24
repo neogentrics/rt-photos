@@ -1,9 +1,9 @@
 {
   "name": "rt-photos",
   "productName": "RT Photos",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "One safe picture viewer that works on your own computer.",
-  "author": "Recon Towers Dev Department <author@neogentrics.com>",
+  "author": "Recon Towers Software <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "repository": {
