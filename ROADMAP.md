@@ -84,8 +84,15 @@ Goal: See inside the big files without the big programs.
 - [x] ICNS, EXR, Radiance HDR and DDS (ICNS: its PNG sizes. EXR: scanline files, unpacked, RLE or ZIP; not yet PIZ, tiled or the lossy kinds. DDS: DXT1 to DXT5, BC4, BC5 and plain; not yet BC6H or BC7. ICNS is tested with a made-up file, the others against ImageMagick's)
 - [~] View other editors' files by their flattened picture or built-in preview (issue #25): Sketch and Procreate done (made-up packages). Not yet: GIMP (.xcf), Paint.NET (.pdn), Affinity, Clip Studio Paint, Illustrator; these need sample files from the programs
 
-## v1.3 | Full RAW
-Status: planned
+## v1.3 | The grid and the new look
+Status: released in 1.3.0 (24 December)
+Goal: See a whole folder at once, in the colours and looks every Recon Towers app has.
+
+- [x] All the pictures in the folder as a grid, sorted by name, date changed, size or type and found by part of a name (the first part of folder view)
+- [x] recon-theme v0.12.0: 14 colour families, Light, Dark or Auto, the shared Theme button and the redrawn looks
+
+## Full RAW (a release of its own, numbered when it ships)
+Status: planned; waits on sample files from real cameras
 Goal: Develop the RAW data, not just the preview.
 
 - [ ] Full RAW decoding
@@ -96,8 +103,8 @@ Goal: Develop the RAW data, not just the preview.
 Status: planned
 Goal: Sort a folder of pictures without leaving the app.
 
-- [ ] Grid view
-- [ ] Sort and filter by name, date, size, type and camera
+- [x] Grid view (in 1.3.0)
+- [~] Sort and filter by name, date, size, type and camera (in 1.3.0 except camera)
 - [ ] Rename, move, copy, and delete to the Recycle Bin or Trash
 - [ ] Compare two pictures side by side
 
@@ -232,7 +239,7 @@ Goal: A big build: everything in one app.
 | Camera RAW preview | v1.2 | Our reader of the built-in JPEG | |
 | PSD, PSB, KRA, ORA, Sketch, Procreate | v1.2 | Our readers | Flattened picture or preview only |
 | ICNS, EXR, HDR, DDS | v1.2 | Our readers | |
-| Camera RAW, full | v1.3 | LibRaw | New cameras need a newer version |
+| Camera RAW, full | own release | LibRaw | New cameras need a newer version |
 
 ## Changes to this roadmap
 - 2026-12-07: First version of the plan.
@@ -255,3 +262,4 @@ Goal: A big build: everything in one app.
 - 2026-12-22: Owner tried the alpha 2 installer over an old alpha on a real Windows computer: it updated in place and kept his settings, and a real HEIC phone photo opened. Code signing is not a release blocker for any app until the certificate is bought in January. The owner will use the Linux, macOS and screen-reader checks and real TIFF/QOI/TGA/PNM files after release. 1.0.0 goes out with the update files for Mac and the old-install Linux package added to the release.
 - 2026-12-24: 1.1 and 1.2 released together as 1.2.0 (owner: finish the features and move on; hand tests do not hold releases). Saving a copy (from 1.5), the slideshow and copy to the clipboard (from 1.6) came with it.
 - 2026-12-24: Takes recon-theme v0.12.0 (owner: fix the theme in all the apps): colour families with Light, Dark or Auto apart, the shared Theme button and the redrawn looks. The shared Preferences and Help buttons are not added yet.
+- 2026-12-24: The grid and the new theme ship together as 1.3.0, ahead of full RAW (hub session's call under the owner's standing yes). Full RAW follows as its own release.
