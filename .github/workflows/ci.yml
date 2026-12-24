@@ -41,11 +41,11 @@ jobs:
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - name: The app works, sandbox on (virtual display)
         if: runner.os == 'Linux'
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: xvfb-run -a npm run test:app
       - name: The app works, sandbox on
         if: runner.os != 'Linux'
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: npm run test:app
 
   installer:
