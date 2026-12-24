@@ -127,12 +127,7 @@ function buildMenu() {
     strip: stripOn(),
     toggleStrip, slideSeconds: slideSeconds(), setSlideSeconds,
     send: (command) => (command === 'check-updates' ? checkForUpdates(true) : command === 'close' ? closePicture() : win?.webContents.send('menu', command)),
-    about: () => win && dialog.showMessageBox(win, {
-      type: 'info',
-      title: 'About RT Photos',
-      message: `RT Photos ${version}`,
-      detail: `A picture viewer that works on your own computer. It never sends your pictures anywhere.\nBy Recon Towers Software.${canSelfUpdate() ? '' : '\n\nThis copy doesn’t install updates itself: new versions are on the releases page.'}`,
-    }),
+    about: () => win?.webContents.send('about', { version, selfUpdates: canSelfUpdate() }),
     version,
     themes: themeList('themes'),
     looks: themeList('looks'),

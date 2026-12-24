@@ -408,11 +408,10 @@ test('Help lists the file types, and About gives the version', async (t) => {
   assert.match(listed, /\.heic.*\.tiff.*\.qoi.*\.tga.*\.pam.*Not yet.*BigTIFF.*\.pfm/s);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#help:not([open])', { state: 'attached' });
-  const about = await app.evaluate(({ dialog, Menu }) => new Promise((done) => {
-    dialog.showMessageBox = async (win, options) => { done(options.message); return { response: 0 }; };
-    Menu.getApplicationMenu().getMenuItemById('about').click();
-  }));
-  assert.strictEqual(about, `RT Photos ${require('../package.json').version}`);
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('about').click());
+  await page.waitForSelector('#about[open]');
+  assert.strictEqual(await page.textContent('#about-version'), `Version ${require('../package.json').version}`);
+  assert.match(await page.textContent('#about'), /By Recon Towers Software\./);
   // The settings folder is named for the app's name (the tests choose another place for theirs), so this is the new folder's name
   // (the build that updates an old install in place keeps the old name here, on purpose: CI says which it is testing)
   assert.strictEqual(await app.evaluate(({ app: a }) => a.getName()), process.env.RPHOTOS_EXPECT_NAME || 'RT Photos');
@@ -1235,4 +1234,38 @@ test('every button on screen changes when the pointer is over it', async (t) => 
     if (before === await button.evaluate(look)) flat.push(await button.evaluate((el) => el.id || el.className || el.textContent));
   }
   assert.deepStrictEqual(flat, []);
+});
+
+test('Help, Theme and About are one size, taken from the window', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const sizes = async () => {
+    const got = [];
+    for (const [open, box, shut] of [['help', '#help[open]', 'Escape'], ['about', '#about[open]', 'Escape'], [null, '#theme-menu:not([hidden])', null]]) {
+      if (open) await app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).click(), open);
+      else await page.click('#theme-button');
+      await page.waitForSelector(box);
+      got.push(await page.$eval(box, (e) => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), innerWidth, innerHeight]));
+      if (shut) await page.keyboard.press(shut); else await page.click('#theme-button');
+      await page.waitForSelector(box, { state: 'detached' }).catch(() => {});
+    }
+    return got;
+  };
+  const resize = async (w, h) => {
+    await app.evaluate(({ BrowserWindow }, [a, b]) => BrowserWindow.getAllWindows()[0].setContentSize(a, b), [w, h]);
+    await page.waitForFunction((a) => Math.abs(innerWidth - a) < 4, w);
+  };
+  const check = (got) => {
+    for (const [w, h, vw, vh] of got) {
+      assert.ok(Math.abs(w - got[0][0]) <= 2 && Math.abs(h - got[0][1]) <= 3, `the boxes differ: ${JSON.stringify(got)}`);
+      assert.ok(w <= vw && h <= vh, `a box is larger than the window: ${JSON.stringify(got)}`);
+    }
+  };
+  await resize(800, 600);
+  const small = await sizes();
+  check(small);
+  await resize(1600, 1000);
+  const large = await sizes();
+  check(large);
+  assert.ok(large[0][0] > small[0][0] * 1.5 && large[0][1] > small[0][1] * 1.3, `the boxes did not grow: ${JSON.stringify([small, large])}`);
 });
