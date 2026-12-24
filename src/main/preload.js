@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('photos', {
   updatesChoice: (yes) => ipcRenderer.invoke('updates-choice', yes),
   restartForUpdate: () => ipcRenderer.invoke('update-restart'),
   openReleases: () => ipcRenderer.invoke('open-releases'),
+  openPatreon: () => ipcRenderer.invoke('open-patreon'),
   onUpdate: on('update'),
   onPicture: on('picture'),
   onProblem: on('problem'),
