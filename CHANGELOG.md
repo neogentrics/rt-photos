@@ -2,7 +2,7 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
-## [1.2.0-alpha.1] - 2026-12-23
+## [1.2.0-alpha.2] - 2026-12-23
 
 ### In short
 - **A test build of 1.1 and 1.2.** Not a release: try it and say what’s wrong.
