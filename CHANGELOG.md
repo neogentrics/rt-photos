@@ -2,27 +2,23 @@
 
 What changed in each release of RT Photos. The app shows these after an update (Help, What's New).
 
-## [Unreleased]
-
-### Added
-- A thumbnail strip for the folder (T), off until asked for.
-- Colour profiles in TIFF files are applied.
-- A Play clip button for motion photos and Live Photos. Nothing plays by itself.
-- File, Make Default Viewer.
-
-## [1.1.0] - 2026-12-23
+## [1.1.0-alpha.1] - 2026-12-23
 
 ### In short
-- **A help centre.** Help with topics, sized to the window.
-- **Picture information.** Size, date, camera and location, read on your computer (press I).
-- **Recent pictures.** Open Recent and Close Picture are in the File menu.
-- **Open with.** RT Photos is in your system’s “Open with” list.
+- **A test build of 1.1.** Not a release: try it and say what’s wrong.
+- **Thumbnail strip** (press T) and **picture information** (press I).
+- **Help, recent pictures, Open with**, and File → Make Default Viewer.
+- **Motion and Live Photos** get a Play clip button. TIFF colour profiles are applied.
 
 ### Added
 - A help centre with topics: getting started, keys, file types, looks, privacy and troubleshooting.
 - An information panel: size, date, camera, settings and location from the picture’s own notes.
-- Recent pictures, Close Picture, and Theme and Look in the menus. The recent list can be cleared or turned off.
+- A thumbnail strip for the folder, off until asked for.
+- Recent pictures, Close Picture, and Theme and Look in the menus.
 - RT Photos in the “Open with” list of Windows, Linux and macOS, without taking over any file type.
+- Colour profiles in TIFF files are applied.
+- A Play clip button for motion photos and Live Photos. Nothing plays by itself.
+- File, Make Default Viewer.
 - This window.
 
 ## [1.0.2] - 2026-12-23
