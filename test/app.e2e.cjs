@@ -729,7 +729,10 @@ test('the offer to be the default viewer opens from the menu, says what can be d
   await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('default').click());
   await page.waitForSelector('#default[open]');
   const text = await page.textContent('#default-text');
-  assert.match(text, { win32: /Windows/, darwin: /Finder/, linux: /desktop/ }[process.platform]);
+  // An installed .deb or .rpm can set it itself, and ticks the kinds; a run from the source says why it can't.
+  const kinds = await page.locator('#default-kinds input').count();
+  assert.match(text, { win32: /Windows/, darwin: /Finder/, linux: kinds ? /Tick the kinds/ : /desktop/ }[process.platform]);
+  assert.strictEqual(await page.locator('#default-go').isVisible(), process.platform === 'win32' || kinds > 0);
   await page.click('#default-close');
   assert.ok(await page.locator('#default').isHidden());
 });
