@@ -100,13 +100,13 @@ Goal: Develop the RAW data, not just the preview.
 - [ ] Histogram and clipped-highlight marks
 
 ## v1.4 | Folder view and tidying
-Status: planned
+Status: released in 1.4.0 (24 December), except sorting by camera
 Goal: Sort a folder of pictures without leaving the app.
 
 - [x] Grid view (in 1.3.0)
 - [~] Sort and filter by name, date, size, type and camera (in 1.3.0 except camera)
-- [ ] Rename, move, copy, and delete to the Recycle Bin or Trash
-- [ ] Compare two pictures side by side
+- [x] Rename, move, copy, and delete to the Recycle Bin or Trash
+- [x] Compare two pictures side by side
 
 ## v1.5 | Simple fixes
 Status: planned
@@ -263,3 +263,4 @@ Goal: A big build: everything in one app.
 - 2026-12-24: 1.1 and 1.2 released together as 1.2.0 (owner: finish the features and move on; hand tests do not hold releases). Saving a copy (from 1.5), the slideshow and copy to the clipboard (from 1.6) came with it.
 - 2026-12-24: Takes recon-theme v0.12.0 (owner: fix the theme in all the apps): colour families with Light, Dark or Auto apart, the shared Theme button and the redrawn looks. The shared Preferences and Help buttons are not added yet.
 - 2026-12-24: The grid and the new theme ship together as 1.3.0, ahead of full RAW (hub session's call under the owner's standing yes). Full RAW follows as its own release.
+- 2026-12-24: 1.4.0: rename, move, copy, Trash and compare; the Support button; recon-theme v0.13.0 window sizes.

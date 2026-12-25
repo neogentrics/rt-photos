@@ -1392,3 +1392,149 @@ test('every look reaches every part, by the theme’s own check', async (t) => {
   await page.locator('#grid-view').waitFor({ state: 'visible' });
   await plain('the grid');
 });
+
+// Rename, Move, Copy to, Trash and Compare. Each uses a folder of its own.
+function ownFolder(files = ['a.jpg', 'b.png', 'c.gif']) {
+  const dir = fs.mkdtempSync(path.join(tmp, 'own-'));
+  for (const name of files) fs.copyFileSync(path.join(__dirname, 'pictures', name), path.join(dir, name));
+  return dir;
+}
+const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+const noteSays = (page, pattern) => page.waitForFunction((source) => !document.getElementById('note').hidden && new RegExp(source).test(document.getElementById('note').textContent), pattern.source);
+
+test('Rename from the menu and F2: the ending stays, a taken name is refused, a typed name is not dropped unasked', async (t) => {
+  const dir = ownFolder();
+  const before = fs.readFileSync(path.join(dir, 'a.jpg'));
+  const { app, page } = await launch(t, path.join(dir, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await choose(app, 'rename');
+  await page.waitForSelector('#rename-box[open]');
+  assert.strictEqual(await page.inputValue('#rename-name'), 'a');
+  assert.strictEqual(await page.textContent('#rename-ending'), '.jpg');
+  await page.fill('#rename-name', 'zebra');
+  await page.press('#rename-name', 'Escape');
+  assert.ok(await page.isVisible('#rename-leave'), 'asks before the typed name is lost');
+  await page.click('#rename-keep');
+  await page.fill('#rename-name', '.hidden');
+  await page.press('#rename-name', 'Enter');
+  await page.waitForFunction(() => /hidden/.test(document.getElementById('rename-result').textContent));
+  await page.fill('#rename-name', 'zebra');
+  await page.press('#rename-name', 'Enter');
+  await until(page, 'zebra.jpg');
+  assert.deepStrictEqual(files(dir), ['b.png', 'c.gif', 'zebra.jpg']);
+  assert.deepStrictEqual(fs.readFileSync(path.join(dir, 'zebra.jpg')), before);
+  assert.strictEqual(await page.textContent('#position'), '3 of 3', 'the folder is in its new order');
+  fs.copyFileSync(path.join(dir, 'b.png'), path.join(dir, 'taken.jpg'));
+  await page.keyboard.press('F2');
+  await page.fill('#rename-name', 'taken');
+  await page.press('#rename-name', 'Enter');
+  await page.waitForFunction(() => /already a file/.test(document.getElementById('rename-result').textContent));
+  assert.deepStrictEqual(files(dir), ['b.png', 'c.gif', 'taken.jpg', 'zebra.jpg']);
+  await page.click('#rename-cancel');
+  await page.click('#rename-discard');
+  assert.strictEqual(await page.isVisible('#rename-box'), false);
+});
+
+test('Move to Folder and Copy to Folder go where the folder box says, and never replace a file', async (t) => {
+  const dir = ownFolder();
+  const other = fs.mkdtempSync(path.join(tmp, 'other-'));
+  const { app, page } = await launch(t, path.join(dir, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await app.evaluate(({ dialog }, to) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [to] }); }, other);
+  await choose(app, 'copy-to');
+  await noteSays(page, /^Copied a\.jpg/);
+  assert.deepStrictEqual(files(other), ['a.jpg']);
+  await choose(app, 'move');
+  await noteSays(page, /already a file called/);
+  assert.deepStrictEqual(files(dir), ['a.jpg', 'b.png', 'c.gif']);
+  fs.rmSync(path.join(other, 'a.jpg'));
+  await choose(app, 'move');
+  await until(page, 'b.png');
+  await noteSays(page, /^Moved a\.jpg/);
+  assert.deepStrictEqual(files(dir), ['b.png', 'c.gif']);
+  assert.deepStrictEqual(files(other), ['a.jpg']);
+  assert.strictEqual(await page.textContent('#position'), '1 of 2');
+});
+
+test('Trash asks first, takes a clip with it, and leaves the file when there is no Trash', async (t) => {
+  const dir = ownFolder();
+  fs.writeFileSync(path.join(dir, 'a.mov'), 'clip');
+  const bin = fs.mkdtempSync(path.join(tmp, 'bin-'));
+  const { app, page } = await launch(t, path.join(dir, 'a.jpg'));
+  await until(page, 'a.jpg');
+  // the question and the Trash are stood in for; the real Trash is tried on the built app
+  await app.evaluate(({ dialog, shell }, to) => {
+    const node = process.mainModule.require;
+    global.__asked = [];
+    global.__answer = 1;
+    global.__full = false;
+    dialog.showMessageBox = async (window, box) => { global.__asked.push(box); return { response: global.__answer }; };
+    shell.trashItem = async (file) => { if (global.__full) throw new Error('no trash'); node('node:fs').renameSync(file, node('node:path').join(to, node('node:path').basename(file))); };
+  }, bin);
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(500);
+  assert.deepStrictEqual(files(dir), ['a.jpg', 'a.mov', 'b.png', 'c.gif'], 'Cancel keeps it');
+  const [asked] = await app.evaluate(() => global.__asked);
+  assert.match(asked.message, /Move “a\.jpg” to the (Recycle Bin|Trash)\?/);
+  assert.match(asked.detail, /a\.mov/);
+  await app.evaluate(() => { global.__answer = 0; global.__full = true; });
+  await page.keyboard.press('Delete');
+  await noteSays(page, /left where it is/);
+  assert.deepStrictEqual(files(dir), ['a.jpg', 'a.mov', 'b.png', 'c.gif']);
+  await app.evaluate(() => { global.__full = false; });
+  await choose(app, 'trash');
+  await until(page, 'b.png');
+  assert.deepStrictEqual(files(dir), ['b.png', 'c.gif']);
+  assert.deepStrictEqual(files(bin), ['a.jpg', 'a.mov']);
+  // from the grid: the tile the keys are on, not the picture behind
+  await page.keyboard.press('g');
+  await page.focus('#grid-list button[title="c.gif"]');
+  await page.keyboard.press('Delete');
+  await page.waitForFunction(() => document.getElementById('position').textContent === '1 of 1');
+  assert.deepStrictEqual(files(dir), ['b.png']);
+  await page.keyboard.press('Delete');
+  await page.waitForFunction(() => document.documentElement.dataset.shown === 'nothing');
+  assert.deepStrictEqual(files(dir), []);
+});
+
+test('Compare shows two pictures, steps each side, zooms them together and opens either', async (t) => {
+  const dir = ownFolder(['a.jpg', 'b.png', 'c.gif']);
+  fs.writeFileSync(path.join(dir, 'd.png'), 'not a picture');
+  const { app, page } = await launch(t, path.join(dir, 'a.jpg'));
+  await until(page, 'a.jpg');
+  const names = () => page.$$eval('.compare-name', (all) => all.map((e) => e.textContent));
+  const facts = () => page.$$eval('.compare-facts', (all) => all.map((e) => e.textContent));
+  const both = () => page.waitForFunction(() => [0, 1].every((n) => document.querySelector(`#compare-${n} .compare-view`).firstElementChild));
+  await page.click('#compare-button');
+  await both();
+  assert.deepStrictEqual(await names(), ['a.jpg', 'b.png']);
+  assert.match((await facts())[0], /^64 × 48 · \d+ KB · shown at 100%$/);
+  await page.keyboard.press('+');
+  assert.match((await facts())[0], /shown at 125%/);
+  assert.match((await facts())[1], /shown at 125%/);
+  await page.click('#actual');
+  assert.match((await facts())[1], /shown at 100%/);
+  await page.keyboard.press('ArrowRight');
+  await both();
+  assert.deepStrictEqual(await names(), ['a.jpg', 'c.gif']);
+  await page.click('#compare-1 .compare-next');
+  await page.waitForFunction(() => /./.test(document.querySelector('#compare-1 .compare-facts').textContent) && document.querySelector('#compare-1 .compare-facts').textContent !== 'Opening…');
+  assert.deepStrictEqual(await names(), ['a.jpg', 'd.png']);
+  assert.doesNotMatch((await facts())[1], /shown at/, 'a file that is no picture says why instead');
+  await page.click('#compare-0 .compare-next');
+  await both().catch(() => {});
+  assert.deepStrictEqual(await names(), ['b.png', 'd.png']);
+  await page.click('#compare-0 .compare-open');
+  await until(page, 'b.png');
+  assert.strictEqual(await page.isVisible('#compare-box'), false);
+  await page.keyboard.press('c');
+  await page.waitForSelector('#compare-box', { state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#compare-box', { state: 'hidden' });
+  await until(page, 'b.png');
+  await choose(app, 'compare');
+  await page.waitForSelector('#compare-box', { state: 'visible' });
+  await choose(app, 'grid');
+  await page.waitForSelector('#grid-view', { state: 'visible' });
+  assert.strictEqual(await page.isVisible('#compare-box'), false);
+});

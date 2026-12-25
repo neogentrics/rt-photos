@@ -163,7 +163,7 @@ function markStrip(index) {
   }
 }
 $('strip').addEventListener('wheel', (event) => { $('strip').scrollLeft += event.deltaY; }, { passive: true });
-function setFolder(names) { window.Grid.close(); $('grid-button').hidden = !names.length; strip.names = names; strip.at = -1; buildStrip(); }
+function setFolder(names) { window.Grid.close(); window.Compare.close(); $('grid-button').hidden = !names.length; $('compare-button').hidden = names.length < 2; strip.names = names; strip.at = -1; buildStrip(); }
 function setStrip(on) { strip.on = on; buildStrip(); }
 
 /** The buttons that turn the pages of a picture that has several, shown only for one that does. */
@@ -172,6 +172,7 @@ function pageButtons() {
 }
 
 function where(p) {
+  view.file = p.id;       // which picture Rename, Move and Trash mean
   markStrip(p.index);
   $('name').textContent = p.name;
   $('position').textContent = p.count > 0 ? `${p.index + 1} of ${p.count}` : '';
@@ -217,6 +218,7 @@ function setRecent(next) {
 
 function closed() {
   view.id += 1;
+  view.file = 0;
   clear();
   Object.assign(view, { source: null, page: 0, pages: 0 });
   pageButtons();
@@ -295,44 +297,28 @@ function place(p, element, url, width, height) {
   nextSlide();
 }
 
-async function heic(p, id) {
-  let made = null;
-  let wrong = null;
+/** Puts the picture `p` together and shows it, unless another has been asked for meanwhile. */
+async function render(p, id, page = 0, known = 0) {
+  const paged = Boolean(READERS[p.format]);
+  let made;
   try {
-    made = await window.Heic.open(p.bytes, { maxPixels: p.maxPixels, platform, stale: () => id !== view.id });
+    made = await window.Decode.open(p, {
+      platform, page, stale: () => id !== view.id,
+      // the panel reads the camera file itself first; its picture's own notes fill in when that found none
+      inside: (bytes, mime) => { if (id === view.id && mime === 'image/jpeg' && about && !Object.keys(about.exif).length) { about.exif = window.Exif.read(bytes, 'jpeg'); showInfo(); } },
+    });
   } catch (err) {
-    wrong = err instanceof window.Heif.HeifError ? err.message : 'This HEIC file is damaged, or uses something this computer’s decoder can’t read.';
-  }
-  if (id !== view.id) { if (made?.url) URL.revokeObjectURL(made.url); return; }
-  window.photos.shown(p.id);
-  if (wrong) problem({ ...p, message: wrong });
-  else place(p, made.element, made.url, made.width, made.height);
-}
-
-async function raster(p, id, page = 0, known = 0) {
-  let made = null;
-  let wrong = null;
-  let pages = known;
-  let size = null;
-  try {
-    const got = await READERS[p.format](p.bytes, { maxPixels: p.maxPixels, page });
-    pages = got.pages || 0;
-    const canvas = canvasOf(got);
-    size = { width: canvas.width, height: canvas.height };
-    made = await window.Profile.shown(canvas, got);
-  } catch (err) {
-    wrong = err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged, or uses something RT Photos can’t read.`;
-  }
-  if (id !== view.id) {
-    if (made?.url) URL.revokeObjectURL(made.url);
-    else if (made) made.element.width = 0;
+    if (id !== view.id) return;
+    window.photos.shown(p.id);
+    problem({ ...p, message: err.message });
+    // A page that can't be read leaves the others still reachable.
+    if (paged) { Object.assign(view, { source: p, page, pages: err.pages ?? known }); pageButtons(); }
     return;
   }
+  if (id !== view.id) { window.Decode.release(made); return; }
   window.photos.shown(p.id);
-  // A page that can't be read leaves the others still reachable.
-  if (wrong) { problem({ ...p, message: wrong }); Object.assign(view, { source: p, page, pages: known }); pageButtons(); return; }
-  Object.assign(view, { source: p, page, pages });
-  place(p, made.element, made.url, size.width, size.height);
+  if (paged) Object.assign(view, { source: p, page, pages: made.pages });
+  place(p, made.element, made.url, made.width, made.height);
 }
 
 /** Show another page of the open picture. The time limit starts again for it. */
@@ -345,7 +331,7 @@ function turnPage(by) {
   Object.assign(view, keep, { page });
   $('message').hidden = true;
   window.photos.working(keep.source.id);
-  raster(keep.source, id, page, keep.pages);
+  render(keep.source, id, page, keep.pages);
 }
 
 async function picture(p) {
@@ -357,36 +343,7 @@ async function picture(p) {
   pageButtons();
   where(p);
   $('message').hidden = true;
-  if (p.format === 'heic') { await heic(p, id); return; }
-  if (READERS[p.format]) { await raster(p, id); return; }
-  let { bytes, mime } = p;
-  // A camera file or a package: the picture it carries is what is shown. The panel still reads the file itself first.
-  if (window.Embedded.KINDS.has(p.format)) {
-    try { ({ bytes, mime } = await window.Embedded.open(p.bytes, p.format)); } catch (err) {
-      if (id !== view.id) return;
-      window.photos.shown(p.id);
-      problem({ ...p, message: err instanceof window.Raster.PictureError ? err.message : `This ${p.label} file is damaged.` });
-      return;
-    }
-    if (id !== view.id) return;
-    if (mime === 'image/jpeg' && about && !Object.keys(about.exif).length) { about.exif = window.Exif.read(bytes, 'jpeg'); showInfo(); }
-  }
-  const img = new Image();
-  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-  let wrong = null;
-  try {
-    await new Promise((done, failed) => { img.onload = done; img.onerror = failed; img.src = url; });
-    // Checked again with the size the engine found, before the whole picture is decoded.
-    if (img.naturalWidth * img.naturalHeight > p.maxPixels) wrong = `This picture is ${img.naturalWidth} × ${img.naturalHeight} pixels, which is over the safety limit.`;
-    else await img.decode();
-  } catch {
-    wrong = `This ${p.label} file is damaged, or uses something this computer can’t decode.`;
-  }
-  if (id !== view.id) { URL.revokeObjectURL(url); return; }
-  window.photos.shown(p.id);
-  if (wrong) { URL.revokeObjectURL(url); problem({ ...p, message: wrong }); return; }
-  // An SVG may give no size of its own.
-  place(p, img, url, img.naturalWidth || 800, img.naturalHeight || 600);
+  await render(p, id);
 }
 
 let isFull = false;
@@ -442,14 +399,14 @@ async function setUpLooks({ themes, looks, fonts }, saved) {
 
 const BUTTONS = {
   open: () => window.photos.open(),
-  previous: () => window.photos.step(-1),
-  next: () => window.photos.step(1),
+  previous: () => (window.Compare.isOpen() ? window.Compare.step(-1) : window.photos.step(-1)),
+  next: () => (window.Compare.isOpen() ? window.Compare.step(1) : window.photos.step(1)),
   'page-previous': () => turnPage(-1),
   'page-next': () => turnPage(1),
-  'zoom-out': () => zoom(1 / 1.25),
-  'zoom-in': () => zoom(1.25),
-  fit,
-  actual,
+  'zoom-out': () => (window.Compare.isOpen() ? window.Compare.zoom(1 / 1.25) : zoom(1 / 1.25)),
+  'zoom-in': () => (window.Compare.isOpen() ? window.Compare.zoom(1.25) : zoom(1.25)),
+  fit: () => (window.Compare.isOpen() ? window.Compare.fit() : fit()),
+  actual: () => (window.Compare.isOpen() ? window.Compare.actual() : actual()),
   'rotate-left': () => rotate(-90),
   'rotate-right': () => rotate(90),
   full: () => window.photos.fullScreen(!isFull),
@@ -458,12 +415,89 @@ const BUTTONS = {
   'save-copy': () => openSave(),
   copy: () => copyShown(),
   slideshow: () => slideshow(!slides.on),
-  grid: () => window.Grid.toggle(),
+  grid: () => { window.Compare.close(); window.Grid.toggle(); },
+  compare: () => toggleCompare(),
+  rename: () => openRename(),
+  move: () => onFile((id) => window.photos.move(id)),
+  'copy-to': () => onFile((id) => window.photos.copyTo(id)),
+  trash: () => onFile((id) => window.photos.trash(id)),
 };
 $('info-close').addEventListener('click', () => toggleInfo(false));
 // Some of these are menu and keyboard commands only, with no button on the bar.
 for (const [id, act] of Object.entries(BUTTONS)) $(id)?.addEventListener('click', act);
 $('grid-button').addEventListener('click', BUTTONS.grid);       // its id is not its command: "grid" is the view itself
+$('compare-button').addEventListener('click', BUTTONS.compare);
+
+function toggleCompare() {
+  if (window.Compare.isOpen()) { window.Compare.close(); return; }
+  if (strip.names.length < 2 || strip.at < 0) { if (view.file) note('There is only one picture in this folder.'); return; }
+  slideshow(false);
+  stopClip();
+  window.Grid.close();
+  window.Compare.open(strip.names, strip.at, platform);
+}
+
+/** A few words about what was just done, or why it wasn't. */
+let noteTimer = 0;
+function note(text, wrong = false) {
+  clearTimeout(noteTimer);
+  $('note').textContent = text;
+  $('note').hidden = false;
+  noteTimer = setTimeout(() => { $('note').hidden = true; }, wrong ? 12000 : 5000);
+}
+$('note').addEventListener('click', () => { $('note').hidden = true; });
+const told = (done) => { if (done?.said) note(done.said); else if (done?.error) note(done.error, true); };
+
+/** Move, Copy to and Trash: the main process asks what it needs to and does it. */
+async function onFile(run) {
+  if (!view.file) return;
+  slideshow(false);
+  told(await run(view.file));
+}
+
+// Rename: the name without its ending, which stays as it is.
+const renameBox = $('rename-box');
+const renaming = { id: 0, was: '' };
+function openRename() {
+  if (!view.file) return;
+  slideshow(false);
+  const name = $('name').textContent;
+  const dot = name.lastIndexOf('.');
+  renaming.id = view.file;
+  renaming.was = dot > 0 ? name.slice(0, dot) : name;
+  $('rename-name').value = renaming.was;
+  $('rename-ending').textContent = dot > 0 ? name.slice(dot) : '';
+  $('rename-result').textContent = '';
+  askLeave(false);
+  if (!renameBox.open) renameBox.showModal();
+  $('rename-name').select();
+}
+function askLeave(on) {
+  $('rename-leave').hidden = !on;
+  $('rename-buttons').hidden = on;
+}
+/** Cancel, Esc and a click outside: a new name that was typed is not thrown away unasked. */
+function leaveRename() {
+  if ($('rename-name').value === renaming.was) { renameBox.close(); return; }
+  askLeave(true);
+  $('rename-keep').focus();
+}
+$('rename-cancel').addEventListener('click', leaveRename);
+$('rename-discard').addEventListener('click', () => renameBox.close());
+$('rename-keep').addEventListener('click', () => { askLeave(false); $('rename-name').focus(); });
+renameBox.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); leaveRename(); } });
+$('rename-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const stem = $('rename-name').value;
+  if (stem === renaming.was) { renameBox.close(); return; }
+  if (renaming.id !== view.file) { $('rename-result').textContent = 'That picture is no longer on screen.'; return; }
+  $('rename-go').disabled = true;
+  const done = await window.photos.rename(renaming.id, stem);
+  $('rename-go').disabled = false;
+  if (done?.error) { $('rename-result').textContent = done.error; return; }
+  renameBox.close();
+  told(done);
+});
 
 /** The list of kinds, from the app's own table, and a line of it on the empty window. */
 function setUpTypes({ opens, notYet }) {
@@ -513,7 +547,7 @@ window.photos.onAbout(({ version, selfUpdates }) => {
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.addEventListener('click', (event) => {
     const box = dialog.getBoundingClientRect();
-    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
+    if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) (dialog === renameBox ? leaveRename() : dialog.close());
   });
 }
 
@@ -621,11 +655,13 @@ async function showWhatsNew(onStart) {
 }
 
 /** A menu command: the same as its button. */
+const ON_TILE = ['rename', 'move', 'copy-to', 'trash'];       // in the grid these mean the picture the pointer or keys are on
 const TOPICS = { help: 'start', keys: 'keys', types: 'types' };
 function onMenu(command) {
   if (TOPICS[command]) { openHelp(TOPICS[command]); return; }
   help.close();
   aboutBox.close();
+  if (renameBox.open) { leaveRename(); if (renameBox.open) return; }
   if (command === 'default') { openDefault(); return; }
   if (command === 'whatsnew') { showWhatsNew(false); return; }
   defaultBox.close();
@@ -633,19 +669,30 @@ function onMenu(command) {
   document.getElementById('whatsNew')?.close();
   const [what, value] = command.split(':');
   if (value) { chooseLook({ [what]: value }); return; }
-  // A command for the picture leaves the grid first, so that what it does is seen.
+  // A command for the picture leaves the grid and the comparison first, so that what it does is seen.
+  if (window.Grid.isOpen() && ON_TILE.includes(command)) { window.Grid.act(BUTTONS[command]); return; }
   if (!['grid', 'open', 'full', 'check-updates'].includes(command)) window.Grid.close();
+  if (!['compare', 'grid', 'open', 'full', 'check-updates', 'zoom-in', 'zoom-out', 'fit', 'actual', 'previous', 'next'].includes(command)) window.Compare.close();
   BUTTONS[command]?.();
 }
 
 const KEYS = {
   '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
-  0: 'fit', 1: 'actual', g: 'grid', G: 'grid', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+  0: 'fit', 1: 'actual', g: 'grid', G: 'grid', c: 'compare', C: 'compare', F2: 'rename', Delete: 'trash', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || event.target.closest?.('.rt-themepop') || help.open || aboutBox.open || defaultBox.open || saveBox.open || document.getElementById('whatsNew')?.open) return;
-  if (window.Grid.isOpen() && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') && window.Grid.key(event)) return;
+  if (event.target.tagName === 'SELECT' || event.target.closest?.('.rt-themepop') || help.open || aboutBox.open || defaultBox.open || saveBox.open || renameBox.open || document.getElementById('whatsNew')?.open) return;
+  if (window.Grid.isOpen() && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o')) {
+    const onTile = { F2: 'rename', Delete: 'trash' }[event.key];
+    if (onTile && event.target.closest?.('#grid-list')) { event.preventDefault(); window.Grid.act(BUTTONS[onTile]); return; }
+    if (window.Grid.key(event)) return;
+  }
+  if (window.Compare.isOpen()) {
+    if (['Delete', 'F2'].includes(event.key)) { event.preventDefault(); note('Press Open on one of the two first, then rename it or move it.'); return; }
+    if (window.Compare.key(event)) return;
+  }
+  if (platform === 'darwin' && event.metaKey && event.key === 'Backspace') { event.preventDefault(); BUTTONS.trash(); return; }
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
@@ -693,19 +740,21 @@ new ResizeObserver(draw).observe(stage);
 // A narrow window wraps the toolbar onto two lines; the theme menu hangs below it, never over its own button.
 const bar = document.querySelector('header.toolbar');
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`)).observe(bar);
-window.photos.onPicture((p) => { window.Grid.close(); picture(p); });
+window.photos.onPicture((p) => { window.Grid.close(); window.Compare.close(); picture(p); });
 window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
 window.photos.onClosed(() => { slideshow(false); closed(); });
-window.photos.onRecent(setRecent);
-window.photos.onFolder(setFolder);
+// What the folder and the recent list were told can overtake the answer to ready(), which was put together before them.
+const toldSince = { folder: false, recent: false };
+window.photos.onRecent((list) => { toldSince.recent = true; setRecent(list); });
+window.photos.onFolder((names) => { toldSince.folder = true; setFolder(names); });
 window.photos.onStrip(setStrip);
 window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before, strip: stripOn, folder, slideSeconds }) => {
   strip.on = stripOn;
   slides.seconds = slideSeconds;
-  setFolder(folder);
-  setRecent(before);
+  if (!toldSince.folder) setFolder(folder);
+  if (!toldSince.recent) setRecent(before);
   $('ask-updates').hidden = !askUpdates;
   if (!askUpdates) showWhatsNew(true);       // never over the first question
   platform = system;

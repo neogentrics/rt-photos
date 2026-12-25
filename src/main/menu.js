@@ -12,7 +12,7 @@ const plain = (text) => String(text).replace(/&/g, '&&');
  * `send(command)` tells the page; `about()` shows the About box. `settings` ticks the chosen theme and look; `recent` is
  * the list of recent pictures' paths, `keep` whether one is kept, and `hasPicture` whether there is one to close.
  */
-function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, strip = false, toggleStrip, slideSeconds = 5, setSlideSeconds, mac = false }) {
+function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, several = false, bin = 'Trash', strip = false, toggleStrip, slideSeconds = 5, setSlideSeconds, mac = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => send(id), ...extra });
   const aboutItem = { id: 'about', label: `About RT Photos ${version}`, click: about };
   const line = { type: 'separator' };
@@ -48,6 +48,11 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         item('save-copy', 'Save a Copy As…', 'CmdOrCtrl+S', { enabled: hasPicture }),
         item('copy', 'Copy Picture', 'CmdOrCtrl+C', { enabled: hasPicture }),
         line,
+        item('rename', 'Rename…', 'F2', { enabled: hasPicture }),
+        item('move', 'Move to Folder…', null, { enabled: hasPicture }),
+        item('copy-to', 'Copy to Folder…', null, { enabled: hasPicture }),
+        item('trash', `Move to ${bin}`, mac ? 'Cmd+Backspace' : 'Delete', { enabled: hasPicture }),
+        line,
         item('default', 'Make Default Viewer…'),
         line,
         mac ? { role: 'close', label: 'Close Window', accelerator: 'Shift+CmdOrCtrl+W' } : { role: 'quit', label: 'Exit' },
@@ -64,6 +69,7 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         item('info', 'Picture Information', 'I', { enabled: hasPicture }),
         item('motion', 'Play Clip', 'P', { enabled: hasPicture }),
         item('grid', 'All Pictures in Folder', 'G', { enabled: hasPicture }),
+        item('compare', 'Compare Side by Side', 'C', { enabled: several }),
         { id: 'strip', label: 'Thumbnail Strip', type: 'checkbox', checked: strip, accelerator: 'T', registerAccelerator: false, click: toggleStrip },
         item('full', 'Full Screen', 'F'),
         line,

@@ -21,6 +21,7 @@
   <button type="button" class="tb-btn" id="page-previous" aria-label="Previous page" title="Previous page ([)" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>Page</span></button>
   <button type="button" class="tb-btn" id="page-next" aria-label="Next page" title="Next page (])" hidden><span>Page</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
   <button type="button" class="tb-btn" id="grid-button" aria-pressed="false" aria-controls="grid-view" aria-label="All pictures in this folder" title="All pictures in this folder (G)" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+  <button type="button" class="tb-btn" id="compare-button" aria-pressed="false" aria-controls="compare-box" aria-label="Compare two pictures side by side" title="Compare two pictures side by side (C)" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg></button>
   <button type="button" class="tb-btn" id="zoom-out" aria-label="Zoom out" title="Zoom out (−)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/><path d="M7.5 10.5h6"/></svg></button>
   <button type="button" class="tb-btn" id="zoom-in" aria-label="Zoom in" title="Zoom in (+)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></button>
   <button type="button" class="tb-btn" id="fit" title="Fit to window (0)"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 10V8h2M15 8h2v2M17 14v2h-2M9 16H7v-2"/></svg><span>Fit</span></button>
@@ -69,6 +70,32 @@
     </div>
     <div class="grid-scroll" id="grid-scroll"><ul id="grid-list"></ul></div>
   </section>
+  <section class="compare-view-box page" id="compare-box" aria-label="Two pictures side by side" hidden>
+    <div class="compare-panes">
+    <div class="compare-pane" id="compare-0" role="group" aria-label="Left picture">
+      <div class="compare-bar">
+        <button type="button" class="tb-btn compare-previous" aria-label="Previous picture, left side" title="Previous picture">‹</button>
+        <span class="compare-name"></span>
+        <button type="button" class="tb-btn compare-next" aria-label="Next picture, left side" title="Next picture">›</button>
+        <button type="button" class="tb-btn compare-open" title="Show this one on its own, to rename it or move it">Open</button>
+      </div>
+      <div class="compare-view"></div>
+      <p class="compare-facts" role="status"></p>
+    </div>
+    <div class="compare-pane" id="compare-1" role="group" aria-label="Right picture">
+      <div class="compare-bar">
+        <button type="button" class="tb-btn compare-previous" aria-label="Previous picture, right side" title="Previous picture">‹</button>
+        <span class="compare-name"></span>
+        <button type="button" class="tb-btn compare-next" aria-label="Next picture, right side" title="Next picture">›</button>
+        <button type="button" class="tb-btn compare-open" title="Show this one on its own, to rename it or move it">Open</button>
+      </div>
+      <div class="compare-view"></div>
+      <p class="compare-facts" role="status"></p>
+    </div>
+    </div>
+    <p class="compare-end"><span>Zoom and drag move both.</span> <button type="button" class="tb-btn" id="compare-close">Close</button></p>
+  </section>
+<p class="note" id="note" role="status" hidden></p>
 <nav class="strip tabstrip" id="strip" aria-label="Pictures in this folder" hidden>
   <ul id="strip-list"></ul>
 </nav>
@@ -102,7 +129,17 @@
   <p class="buttons"><button type="button" class="tb-btn tb-primary" id="save-go">Choose where to save…</button> <button type="button" class="tb-btn" id="save-close">Close</button></p>
 </dialog>
 
-<dialog id="about" class="page shortcuts about" aria-labelledby="about-title">
+<dialog id="rename-box" class="page shortcuts rename" aria-labelledby="rename-title">
+  <h2 id="rename-title">Rename</h2>
+  <form id="rename-form" novalidate>
+    <label class="rename-row"><span>New name</span><input id="rename-name" type="text" autocomplete="off" spellcheck="false"><span id="rename-ending"></span></label>
+    <p id="rename-result" role="status"></p>
+    <p class="buttons" id="rename-buttons"><button type="submit" class="tb-btn tb-primary" id="rename-go">Rename</button> <button type="button" class="tb-btn" id="rename-cancel">Cancel</button></p>
+    <p class="buttons" id="rename-leave" hidden><span>Throw away the new name?</span> <button type="button" class="tb-btn" id="rename-discard">Throw away</button> <button type="button" class="tb-btn" id="rename-keep">Keep editing</button></p>
+  </form>
+</dialog>
+
+<dialog id="about" class="rt-window page shortcuts about" aria-labelledby="about-title">
   <h2 id="about-title" tabindex="-1" autofocus>About RT Photos</h2>
   <p id="about-version"></p>
   <p>A picture viewer that works on your own computer. It never sends your pictures anywhere.</p>
@@ -111,7 +148,7 @@
   <p class="buttons"><button type="button" class="tb-btn" id="about-patreon">Support us on Patreon</button> <button type="button" class="tb-btn" id="about-close">Close</button></p>
 </dialog>
 
-<dialog id="help" class="page shortcuts help" aria-labelledby="help-title">
+<dialog id="help" class="rt-window page shortcuts help" aria-labelledby="help-title">
   <header>
     <h2 id="help-title" tabindex="-1" autofocus>RT Photos Help</h2>
     <button type="button" class="tb-btn" id="help-close" aria-label="Close help">✕</button>
@@ -129,7 +166,9 @@
       <h3>Getting started</h3>
       <p>Press <strong>Open</strong>, or drop a picture on the window. The arrows step through the other pictures in the same folder.</p>
       <p>The mouse wheel zooms, and a picture larger than the window can be dragged. <strong>Fit</strong> shows it whole; <strong>100%</strong> shows its real size.</p>
-      <p>Rotating turns only what you see. RT Photos never changes a picture file.</p>
+      <p>Rotating turns only what you see. RT Photos never changes what is inside a picture file.</p>
+      <p><strong>File</strong> has <strong>Rename</strong>, <strong>Move to Folder</strong>, <strong>Copy to Folder</strong> and <strong>Move to Recycle Bin</strong> (Trash on Mac and Linux). None of them ever writes over a file that is already there, and nothing is deleted for good.</p>
+      <p><strong>Compare</strong> (or <strong>C</strong>) puts two pictures of the folder side by side; zoom and drag move both.</p>
       <p>The <strong>ⓘ</strong> button (or <strong>I</strong>) shows the size and date and, if the camera wrote them, the camera, its settings and where the picture was taken. All of it is read on this computer.</p>
       <p><strong>File, Open Recent</strong> lists the last ten pictures you opened. The list stays on this computer; you can clear it or turn it off there.</p>
     </section>
@@ -148,6 +187,9 @@
         <tr><th scope="row">Picture information</th><td>I</td></tr>
         <tr><th scope="row">Thumbnail strip</th><td>T</td></tr>
         <tr><th scope="row">All pictures in the folder</th><td>G; Esc closes it</td></tr>
+        <tr><th scope="row">Compare two side by side</th><td>C; Esc closes it</td></tr>
+        <tr><th scope="row">Rename</th><td>F2</td></tr>
+        <tr><th scope="row">Move to the Recycle Bin or Trash</th><td>Delete (Mac: Command+Delete)</td></tr>
         <tr><th scope="row">Play a phone photo’s clip</th><td>P; Esc stops it</td></tr>
         <tr><th scope="row">Save a copy</th><td>Ctrl+S</td></tr>
         <tr><th scope="row">Copy the picture</th><td>Ctrl+C</td></tr>
@@ -202,7 +244,9 @@
 <script src="update-shim-after.js"></script>
 <script src="shared-core/whats-new/whats-new.js"></script>
 <script src="output.js"></script>
+<script src="decode.js"></script>
 <script src="grid.js"></script>
+<script src="compare.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

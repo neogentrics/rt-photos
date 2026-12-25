@@ -49,7 +49,7 @@
 .rt-remove:focus-visible, .rt-add:focus-visible, .rt-option input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rt-addrow { margin-top: 10px; }
 .rt-help { margin: 6px 0 0; font-size: 12.5px; color: var(--text-soft); }
-.rt-error { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; color: var(--del-text); border: 1px solid var(--del-text); border-radius: 8px; }
+.rt-error { margin: 6px 0 0; padding: 6px 10px; font-size: 13px; color: var(--del-text, currentColor); border: 1px solid var(--del-text, currentColor); border-radius: 8px; }
 .rt-error[hidden] { display: none; }
 
 /* The Theme button and its pop-up (theme-button.js). The pop-up is a .popover, so every look dresses it; two classes here, to win over an app's own .popover. */
