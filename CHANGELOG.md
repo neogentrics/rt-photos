@@ -4,11 +4,21 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### In short
+- **Tidy a folder without leaving the app.** Rename, Move to Folder, Copy to Folder and Move to Recycle Bin (Trash on Mac and Linux), under File. Nothing is ever written over, and nothing is deleted for good.
+- **Compare two pictures side by side.** Press C. Zoom and drag move both.
+- **Bigger windows.** About and Help now use the app's window, like Theme.
 - **Support us on Patreon.** A button in About opens our Patreon page in your web browser. Nothing in the app is locked behind it.
 
 ### Added
+- Rename (F2), Move to Folder, Copy to Folder, and Move to Recycle Bin or Trash (Delete; Command+Delete on Mac). Trash asks first. A phone photo's clip beside it goes along. A file that is already there is never replaced.
+- Compare: two pictures of the folder side by side, stepped through on their own and zoomed and dragged together (C).
 - About has a “Support us on Patreon” button. It opens patreon.com/ReconTowersSoftware in your normal browser.
+
+### Changed
+- About, Help and the Theme window are one size, taken from the app's window, using the shared theme (recon-theme v0.13.0).
 
 ## [1.3.0] - 2026-12-24
 

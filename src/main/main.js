@@ -7,6 +7,7 @@
 //  - a picture that hangs or swells the viewing process ends that process, not the app.
 const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, session, shell } = require('electron');
 const save = require('./save');
+const organize = require('./organize');
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
@@ -135,6 +136,8 @@ function buildMenu() {
     recent: recentFiles(),
     keep: keepsRecent(),
     hasPicture: list.index >= 0,
+    several: list.files.length > 1,
+    bin,
     openRecent,
     clearRecent,
     keepRecent,
@@ -201,10 +204,11 @@ function armTimer(name) {
 function guard(name) {
   stopGuard();
   armTimer(name);
+  // Two pictures are held while they are compared, so the two get twice the memory of one.
   watch = setInterval(() => {
     const pid = win.webContents.getOSProcessId();
     const used = app.getAppMetrics().find((m) => m.pid === pid)?.memory.workingSetSize / 1024;
-    if (used > limits.memoryMB) end({ name, message: 'This picture needed too much memory, so it was stopped.' });
+    if (used > limits.memoryMB * (comparing ? 2 : 1)) end({ name, message: 'This picture needed too much memory, so it was stopped.' });
   }, 250);
 }
 
@@ -281,11 +285,97 @@ function setSlideSeconds(seconds) {
   win?.webContents.send('slide-seconds', seconds);
 }
 
+// Rename, Move, Copy to and Trash act on the picture on screen, told by its number: the page never names a path. The Trash
+// is asked about here, in the system's own box, so that nothing the page does can throw a picture away by itself.
+const bin = process.platform === 'win32' ? 'Recycle Bin' : 'Trash';
+let organising = false;
+async function onShown(id, act) {
+  const file = list.files[list.index];
+  if (id !== turn || !file || organising) return {};
+  organising = true;
+  try { return await act(file); } catch (err) { return { error: err instanceof organize.Refused ? err.message : 'That couldn’t be done. Nothing was changed.' }; } finally { organising = false; }
+}
+const stillShown = (file) => list.files[list.index] === file;
+const forget = (file) => { if (keepsRecent() && recentFiles().includes(file)) setRecent(recentFiles().filter((f) => f !== file)); };
+
+/** The picture has left the folder: on to the one that took its place. */
+async function leave(file) {
+  forget(file);
+  const at = list.files.indexOf(file);
+  if (at < 0) return;
+  const files = list.files.filter((f) => f !== file);
+  if (!files.length) { closePicture(); return; }
+  list = { files, index: Math.min(at, files.length - 1) };
+  win.webContents.send('folder', folderNames());
+  buildMenu();
+  await show();
+}
+
+const renameShown = (id, stem) => onShown(id, async (file) => {
+  const to = await organize.rename(file, stem);
+  if (to === file) return {};
+  forget(file);
+  if (stillShown(file)) await open(to);       // the folder is read again, for its new order
+  return { said: `Renamed to ${path.basename(to)}` };
+});
+
+let lastFolder = null;
+async function pickFolder(title, button, file) {
+  const picked = await dialog.showOpenDialog(win, { title, buttonLabel: button, defaultPath: lastFolder || path.dirname(file), properties: ['openDirectory', 'createDirectory'] });
+  if (picked.canceled || !picked.filePaths[0] || !stillShown(file)) return null;
+  lastFolder = picked.filePaths[0];
+  return lastFolder;
+}
+const moveShown = (id) => onShown(id, async (file) => {
+  const folder = await pickFolder('Move to a folder', 'Move here', file);
+  if (!folder) return {};
+  await organize.move(file, folder);
+  await leave(file);
+  return { said: `Moved ${path.basename(file)} to ${path.basename(folder) || folder}` };
+});
+const copyToShown = (id) => onShown(id, async (file) => {
+  const folder = await pickFolder('Copy to a folder', 'Copy here', file);
+  if (!folder) return {};
+  await organize.copy(file, folder);
+  return { said: `Copied ${path.basename(file)} to ${path.basename(folder) || folder}` };
+});
+
+const trashShown = (id) => onShown(id, async (file) => {
+  const clip = await organize.ownClip(file);
+  const name = path.basename(file);
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'question', title: `Move to ${bin}`, message: `Move “${name}” to the ${bin}?`,
+    detail: clip ? `Its clip, ${path.basename(clip)}, goes too. Both can be brought back from the ${bin}.` : `It can be brought back from the ${bin}.`,
+    buttons: [`Move to ${bin}`, 'Cancel'], defaultId: 0, cancelId: 1, noLink: true,
+  });
+  if (response !== 0 || !stillShown(file)) return {};
+  // trashItem fails rather than delete for good where there is no Trash; nothing here removes a file any other way.
+  try { await shell.trashItem(file); } catch { return { error: `${name} couldn’t be moved to the ${bin}, so it was left where it is. Some network and removable disks have no ${bin}.` }; }
+  let left = '';
+  if (clip) await shell.trashItem(clip).catch(() => { left = ` Its clip, ${path.basename(clip)}, couldn’t be moved and is still there.`; });
+  await leave(file);
+  return { said: `Moved ${name} to the ${bin}.${left}` };
+});
+
+// Comparing: the page asks for two of the folder's pictures by their places in it. Each is read and timed as the open one is.
+let comparing = false;
+async function readBeside(i) {
+  const file = list.files[i];
+  if (!file) return null;
+  const name = path.basename(file);
+  let result;
+  try { result = await read(file); } catch { result = { problem: 'The file can’t be read.' }; }
+  if (result.problem) return { name, problem: result.problem };
+  const { format, label, mime, width, height } = result.info;
+  guard(name);
+  return { name, bytes: result.bytes, format, label, mime, width, height, size: result.size, maxPixels: limits.pixels };
+}
+
 async function show() {
   const mine = ++turn;
   const file = list.files[list.index];
   const name = path.basename(file);
-  const where = { name, index: list.index, count: list.files.length };
+  const where = { name, index: list.index, count: list.files.length, id: mine };
   stopGuard();
   let result;
   try { result = await read(file); } catch (err) {
@@ -366,6 +456,7 @@ function createWindow() {
   }
   win.webContents.on('render-process-gone', () => {
     stopGuard();
+    comparing = false;
     ready = false;
     lost ||= { name: path.basename(list.files[list.index] || ''), message: 'This picture made the viewer stop. The rest of the app is fine.' };
     setImmediate(() => win?.loadFile(PAGE));
@@ -405,7 +496,7 @@ function start() {
     const state = { strip: stripOn(), folder: folderNames(), themes: themeList('themes'), looks: themeList('looks'), fonts: themeList('fonts'), recent: recentState(), settings: readSettings(), fullScreen: win.isFullScreen(), types: { opens: OPENS, notYet: NOT_YET }, platform: process.platform, slideSeconds: slideSeconds(), askUpdates: !SMOKE && !['yes', 'no'].includes(readSettings().updates) };
     setImmediate(() => {
       if (lost) {
-        win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length });
+        win.webContents.send('problem', { ...lost, index: list.index, count: list.files.length, id: turn });
         lost = null;
       } else if (waiting) {
         const file = waiting;
@@ -467,6 +558,14 @@ function start() {
     list.index = i;
     return show();
   });
+  const ours = (event) => event.sender === win?.webContents;
+  ipcMain.handle('rename', (event, id, stem) => (ours(event) ? renameShown(id, String(stem).slice(0, 300)) : {}));
+  ipcMain.handle('move', (event, id) => (ours(event) ? moveShown(id) : {}));
+  ipcMain.handle('copy-to', (event, id) => (ours(event) ? copyToShown(id) : {}));
+  ipcMain.handle('trash', (event, id) => (ours(event) ? trashShown(id) : {}));
+  ipcMain.handle('beside', (event, i) => (ours(event) && Number.isInteger(i) ? readBeside(i) : null));
+  ipcMain.on('beside-shown', (event) => { if (ours(event)) clearTimeout(timer); });
+  ipcMain.on('comparing', (event, on) => { if (ours(event)) comparing = on === true; });
   ipcMain.handle('full-screen', (event, on) => win.setFullScreen(Boolean(on)));
   ipcMain.handle('save-settings', (event, settings) => saveSettings(settings));
   ipcMain.handle('updates-choice', (event, yes) => {

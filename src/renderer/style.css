@@ -51,12 +51,14 @@ body.full .toolbar, body.full .rt-themepop { display: none !important; }
 body.full #stage { background: #000; }
 
 /* Help, About and the theme pop-up are one size, taken from the window: they grow with it (owner's rule). */
-:root { --pop-w: min(calc(100vw - 32px), max(40em, 72vw)); --pop-h: min(calc(100vh - 32px), max(32em, 78vh)); }
+/* The size is the shared theme's. Only its height is also kept to what fits below the bar, where the Theme pop-up hangs, so
+   that the three still match in a short window. */
+:root:root { --rt-window-height: min(100dvh - var(--bar-h, 46px) - 24px, max(86dvh, 540px)); }
 
 /* The Theme pop-up is recon-theme's (theme-button.js), which gives it a width of its own. Here only its size and place are set, so
    that it is the size of Help and About, taken from the window (owner's rule); how it looks is left to the theme. It hangs below the
    bar, never over its own button. */
-.rt-themepop.popover { left: auto !important; right: 12px !important; top: calc(var(--bar-h, 46px) + 6px) !important; bottom: auto !important; width: var(--pop-w) !important; max-height: none !important; height: min(var(--pop-h), calc(100vh - var(--bar-h, 46px) - 24px)) !important; }
+.rt-themepop.popover { left: auto !important; right: 12px !important; top: calc(var(--bar-h, 46px) + 6px) !important; bottom: auto !important; width: var(--rt-window-width) !important; max-height: none !important; height: var(--rt-window-height) !important; }
 .moved.popover { position: absolute; left: 12px; top: 12px; z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 10px 12px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); font-size: .9em; }
 .moved p { margin: 0; }
 body.full .moved { display: none; }
@@ -75,7 +77,6 @@ body.full .ask { display: none; }
 #recent li small { opacity: .75; white-space: nowrap; }
 
 /* The help: as large as the window allows, its topics at the side, one page at a time. Its bar with Close never scrolls away. */
-dialog.shortcuts.help, dialog.shortcuts.about { width: var(--pop-w); height: var(--pop-h); max-width: none; max-height: none; box-sizing: border-box; }
 dialog.shortcuts.help { padding: 0; }
 dialog.shortcuts.about[open] { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 4px; text-align: center; }
 dialog.help[open] { display: grid; grid-template-columns: 14em 1fr; grid-template-rows: auto 1fr; }
@@ -131,6 +132,30 @@ dialog h2[tabindex="-1"]:focus { outline: none; }      /* focused so a screen re
 .grid-kind { margin: auto; }
 .grid-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grid-tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* Two pictures side by side take the picture's place. */
+.compare-view-box { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--page); color: var(--text); }
+.compare-view-box[hidden] { display: none; }
+.compare-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px 12px 0; }
+.compare-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 4px; }
+.compare-bar { display: flex; align-items: center; gap: 6px; }
+.compare-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
+.compare-view { position: relative; flex: 1; min-height: 0; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: var(--radius); cursor: grab; touch-action: none; }
+.compare-view img, .compare-view canvas { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; }
+.compare-view .pixels { image-rendering: pixelated; }
+.compare-facts, .compare-end { margin: 0; text-align: center; font-size: .9em; }
+.compare-end { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 6px 12px 8px; }
+@media (max-width: 40em) { .compare-panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* A row of its own above the bottom bar, so that it never covers a button. */
+.note { flex: none; align-self: center; box-sizing: border-box; max-width: calc(100% - 24px); margin: 4px 12px; padding: 6px 14px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); cursor: pointer; }
+.note[hidden] { display: none; }
+#rename-leave span { display: block; margin-bottom: 6px; }
+
+.rename-row { display: flex; align-items: center; gap: 8px; }
+.rename-row input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--page); border: 1px solid var(--rule-strong); border-radius: 6px; padding: 4px 8px; }
+#rename-result:empty { display: none; }
+.help-pages > section { max-width: 70ch; }
 
 /* Metallic's button edge reads 2.98:1 against its brushed bar on Windows, just under 3:1 (recon-theme issue 41). A rim a
    little deeper than the button's own colour, until the theme's own is. looks.css is linked after this file, hence the

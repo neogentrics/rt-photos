@@ -114,6 +114,15 @@ window.Grid = (() => {
     window.photos.grid(false);
   }
 
+  /** Opens the picture of the tile the keys are on (or the open one) and then does `what` to it. */
+  async function act(what) {
+    const tile = document.activeElement?.closest('#grid-list button') || tiles().find((b) => b.hasAttribute('aria-current'));
+    const i = tile ? Number(tile.dataset.index) : current;
+    close();
+    await window.photos.go(i);
+    what();
+  }
+
   /** A key pressed while the grid is up. True when it was for the grid, or must not reach the picture behind it. */
   function key(event) {
     const typing = event.target === $('grid-filter');
@@ -149,5 +158,5 @@ window.Grid = (() => {
   });
   $('grid-close').addEventListener('click', close);
 
-  return { open, close, key, isOpen: () => !box.hidden, toggle: () => (box.hidden ? open() : close()) };
+  return { open, close, key, act, isOpen: () => !box.hidden, toggle: () => (box.hidden ? open() : close()) };
 })();
