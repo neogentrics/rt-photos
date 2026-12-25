@@ -745,14 +745,16 @@ window.photos.onProblem(problem);
 window.photos.onFullScreen(fullScreen);
 window.photos.onMenu(onMenu);
 window.photos.onClosed(() => { slideshow(false); closed(); });
-window.photos.onRecent(setRecent);
-window.photos.onFolder(setFolder);
+// What the folder and the recent list were told can overtake the answer to ready(), which was put together before them.
+const toldSince = { folder: false, recent: false };
+window.photos.onRecent((list) => { toldSince.recent = true; setRecent(list); });
+window.photos.onFolder((names) => { toldSince.folder = true; setFolder(names); });
 window.photos.onStrip(setStrip);
 window.photos.ready().then(async ({ themes, looks, fonts, settings, fullScreen: on, types, platform: system, askUpdates, recent: before, strip: stripOn, folder, slideSeconds }) => {
   strip.on = stripOn;
   slides.seconds = slideSeconds;
-  setFolder(folder);
-  setRecent(before);
+  if (!toldSince.folder) setFolder(folder);
+  if (!toldSince.recent) setRecent(before);
   $('ask-updates').hidden = !askUpdates;
   if (!askUpdates) showWhatsNew(true);       // never over the first question
   platform = system;
