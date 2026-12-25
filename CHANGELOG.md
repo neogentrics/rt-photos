@@ -4,6 +4,12 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+### In short
+- **Support us on Patreon.** A button in About opens our Patreon page in your web browser. Nothing in the app is locked behind it.
+
+### Added
+- About has a “Support us on Patreon” button. It opens patreon.com/ReconTowersSoftware in your normal browser.
+
 ## [1.3.0] - 2026-12-24
 
 ### In short

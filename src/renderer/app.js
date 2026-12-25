@@ -501,6 +501,7 @@ for (const button of help.querySelectorAll('[data-topic]')) button.addEventListe
 $('help-close').addEventListener('click', () => help.close());
 const aboutBox = $('about');
 $('about-close').addEventListener('click', () => aboutBox.close());
+$('about-patreon').addEventListener('click', () => window.photos.openPatreon());
 window.photos.onAbout(({ version, selfUpdates }) => {
   for (const box of document.querySelectorAll('dialog[open]')) box.close();
   themeUi?.close();

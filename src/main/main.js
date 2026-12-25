@@ -475,6 +475,7 @@ function start() {
   });
   // Always this one page: the window cannot name an address.
   ipcMain.handle('open-releases', () => shell.openExternal(feed.RELEASES_PAGE));
+  ipcMain.handle('open-patreon', () => shell.openExternal('https://www.patreon.com/ReconTowersSoftware'));
   // Restart to update: the updater quits the app first, then runs the installer it already downloaded and checked.
   ipcMain.handle('update-restart', () => updater.installNow());
 

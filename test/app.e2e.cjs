@@ -1249,6 +1249,23 @@ test('every button on screen changes when the pointer is over it', async (t) => 
   assert.deepStrictEqual(flat, []);
 });
 
+test('About has a Support us on Patreon button that opens the page in the browser, by mouse or keyboard', async (t) => {
+  const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
+  await until(page, 'a.jpg');
+  await app.evaluate(({ shell }) => { global.__opened = []; shell.openExternal = async (url) => { global.__opened.push(url); }; });
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('about').click());
+  await page.waitForSelector('#about[open]');
+  assert.strictEqual(await page.textContent('#about-patreon'), 'Support us on Patreon');
+  assert.deepStrictEqual(await app.evaluate(() => global.__opened), [], 'nothing opens by itself');
+  await page.click('#about-patreon');
+  await page.focus('#about-patreon');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  const address = 'https://www.patreon.com/ReconTowersSoftware';
+  assert.deepStrictEqual(await app.evaluate(() => global.__opened), [address, address]);
+  assert.strictEqual(page.url().endsWith('index.html'), true, 'the app itself went nowhere');
+});
+
 test('Help, Theme and About are one size, taken from the window', async (t) => {
   const { app, page } = await launch(t, path.join(folder, 'a.jpg'));
   await until(page, 'a.jpg');
