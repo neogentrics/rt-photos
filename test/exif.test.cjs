@@ -27,6 +27,20 @@ test('each kind of file that carries Exif gives the same facts, in either byte o
   }
 });
 
+test('a Canon CR3, which keeps the three lists in boxes of their own, gives the same facts', () => {
+  const box = (name, data) => { const h = Buffer.alloc(8); h.writeUInt32BE(data.length + 8, 0); h.write(name, 4); return Buffer.concat([h, data]); };
+  const from = (block, at) => { const b = Buffer.from(block); if (b[0] === 0x49) b.writeUInt32LE(at, 4); else b.writeUInt32BE(at, 4); return b; };
+  for (const little of [true, false]) {
+    const block = tiff(little);
+    const cr3 = Buffer.concat([box('ftyp', Buffer.from('crx \0\0\0\x01')), box('CMT1', block), box('CMT2', from(block, 80)), box('CMT4', from(block, 180)), Buffer.alloc(16)]);
+    assert.deepStrictEqual(read(cr3, 'raw'), EXPECTED);
+    for (let cut = 0; cut < cr3.length; cut += 11) assert.strictEqual(typeof read(cr3.subarray(0, cut), 'raw'), 'object');
+    const lying = Buffer.from(cr3);
+    lying.writeUInt32BE(0xfffffff0, lying.indexOf('CMT1') - 4);
+    assert.strictEqual(read(lying, 'raw').camera, undefined);
+  }
+});
+
 test('a file with nothing to say, or a kind without Exif, gives nothing', () => {
   assert.deepStrictEqual(read(Buffer.from([0xff, 0xd8, 0xff, 0xd9]), 'jpeg'), {});
   assert.deepStrictEqual(read(tiff(), 'gif'), {});

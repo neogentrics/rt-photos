@@ -2,7 +2,7 @@
 
 One safe picture viewer for Windows, macOS and Linux, for every common and new photo type. Works offline, no telemetry; it checks for new versions only if you say it may.
 
-**Version 1.4.** Downloads for Windows, Linux (`.deb`, `.rpm` for Fedora, AppImage) and macOS are on the [releases page](https://github.com/neogentrics/rt-photos/releases). Windows: 10 version 22H2 (build 19045) or later, 64-bit; Windows Server is not supported. Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
+**Version 1.4.1.** Downloads for Windows, Linux (`.deb`, `.rpm` for Fedora, AppImage) and macOS are on the [releases page](https://github.com/neogentrics/rt-photos/releases). Windows: 10 version 22H2 (build 19045) or later, 64-bit; Windows Server is not supported. Tested automatically on all three; the Linux and macOS builds have not been used by a person yet.
 
 It opens and zooms a picture, shows a folder as a grid, compares two pictures side by side, saves copies in other formats, and renames, moves or copies a picture or puts it in the Recycle Bin or Trash. It never changes what is inside a picture file, never writes over one, and never deletes one for good.
 
