@@ -37,3 +37,10 @@ test('the notices say nothing here is GPL or AGPL, and no table row names one as
     assert.doesNotMatch(licence.replace(/LGPL/g, ''), /\b(A?GPL)\b/, `a GPL licence in: ${line.slice(0, 80)}`);
   }
 });
+
+test('LibRaw ships with its licence texts beside it, and the notices name it', () => {
+  const dir = path.join(ROOT, 'src', 'renderer', 'vendor', 'libraw');
+  for (const f of ['libraw.js', 'LICENSE.CDDL', 'COPYRIGHT', 'LICENSE.emscripten', 'LICENSE.musl', 'LICENSE.libcxx', 'VERSION']) assert.ok(fs.statSync(path.join(dir, f)).size > 0, f);
+  const version = /^LibRaw (\S+)$/m.exec(fs.readFileSync(path.join(dir, 'VERSION'), 'utf8'))[1];
+  assert.ok(notices.includes(`LibRaw ${version}, built to WebAssembly`), version);
+});

@@ -1124,6 +1124,14 @@ test('camera and artist files open in the window, and get thumbnails', async (t)
     const seen = await corners(page);
     assert.ok(seen.every((got, k) => near(got, want[k], 8)), `${file}: ${seen.join(' | ')}`);
   }
+  // A preview far smaller than the photo: LibRaw develops the photo itself (the blocks, told by the colour that leads).
+  const leads = ([r, g, b]) => (r > 2 * g && r > 2 * b ? 'red' : g > 2 * r && g > 2 * b ? 'green' : b > 2 * r && b > 2 * g ? 'blue' : 'grey');
+  for (const [file, size, want] of [['camera-small-preview.dng', '128 × 96', ['red', 'green']], ['camera-small-preview-turned.dng', '96 × 128', ['blue', 'red']]]) {
+    const { page } = await launch(t, previews(file));
+    await until(page, file);
+    await page.waitForFunction((text) => document.getElementById('facts').textContent === text, `Camera RAW, ${size}`);
+    assert.deepStrictEqual((await corners(page)).map(leads), want, file);
+  }
   const dir = fs.mkdtempSync(path.join(tmp, 'previews-'));
   for (const file of ['camera.nef', 'drawing.ora', 'rgb.psd', 'zip.exr']) fs.copyFileSync(previews(file), path.join(dir, file));
   const { page } = await launch(t, path.join(dir, 'camera.nef'));
