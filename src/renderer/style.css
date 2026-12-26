@@ -51,14 +51,7 @@ body.full .toolbar, body.full .rt-themepop { display: none !important; }
 body.full #stage { background: #000; }
 
 /* Help, About and the theme pop-up are one size, taken from the window: they grow with it (owner's rule). */
-/* The size is the shared theme's. Only its height is also kept to what fits below the bar, where the Theme pop-up hangs, so
-   that the three still match in a short window. */
-:root:root { --rt-window-height: min(100dvh - var(--bar-h, 46px) - 24px, max(86dvh, 540px)); }
-
-/* The Theme pop-up is recon-theme's (theme-button.js), which gives it a width of its own. Here only its size and place are set, so
-   that it is the size of Help and About, taken from the window (owner's rule); how it looks is left to the theme. It hangs below the
-   bar, never over its own button. */
-.rt-themepop.popover { left: auto !important; right: 12px !important; top: calc(var(--bar-h, 46px) + 6px) !important; bottom: auto !important; width: var(--rt-window-width) !important; max-height: none !important; height: var(--rt-window-height) !important; }
+/* The size and place of all three are the shared theme's (shell.css and picker.css): in the middle of the window. */
 .moved.popover { position: absolute; left: 12px; top: 12px; z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); box-sizing: border-box; padding: 10px 12px; background: var(--page); color: var(--text); border: 1px solid var(--rule-strong); border-radius: var(--radius); font-size: .9em; }
 .moved p { margin: 0; }
 body.full .moved { display: none; }

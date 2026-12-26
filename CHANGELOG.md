@@ -14,7 +14,7 @@ What changed in each release of RT Photos. The app shows these after an update (
 - When GitHub was busy, checking for updates did not say so.
 
 ### Changed
-- The Theme button's window is sized like Preferences, About and Help (recon-theme v0.13.1), and What's New wears the chosen theme (recon-core v0.11.1).
+- The Theme window now opens in the middle of the app with its own Close button, sized like About and Help (recon-theme v0.13.1), and What's New wears the chosen theme (recon-core v0.11.1).
 
 ## [1.4.0] - 2026-12-24
 
