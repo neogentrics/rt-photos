@@ -4,6 +4,18 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-26
+### In short
+- **Canon CR3 photos now show their camera details.** Date taken, camera, lens and settings appear under Information.
+- **The Theme window matches the others**, and the update check says so when GitHub is too busy to answer.
+
+### Fixed
+- A Canon CR3 file showed only its size under Information, with no date, camera, lens or settings.
+- When GitHub was busy, checking for updates did not say so.
+
+### Changed
+- The Theme window now opens in the middle of the app with its own Close button, sized like About and Help (recon-theme v0.13.1), and What's New wears the chosen theme (recon-core v0.11.1).
+
 ## [1.4.0] - 2026-12-24
 
 ### In short

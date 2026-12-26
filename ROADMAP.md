@@ -78,7 +78,7 @@ Goal: Make it nicer for every day, and show what modern phones actually save.
 Status: released in 1.2.0 (24 December); the unticked items follow in a later version
 Goal: See inside the big files without the big programs.
 
-- [~] Camera RAW preview (CR2, CR3, NEF, NRW, ARW, DNG, RAF, ORF, RW2, PEF, SRW): the largest JPEG the camera stored in the file, the right way up (built and tested with made-up files; not yet with any real camera's file)
+- [~] Camera RAW preview (CR2, CR3, NEF, NRW, ARW, DNG, RAF, ORF, RW2, PEF, SRW): the largest JPEG the camera stored in the file, the right way up (tried on 26 December with free sample files from a Canon CR2 and CR3, Nikon, Sony, Fujifilm and Pentax DNG camera; the other kinds and a sideways photo not yet)
 - [x] Photoshop PSD and PSB, flattened picture (8 and 16 bits; RGB, grey, palette, CMYK; checked against files ImageMagick wrote, not yet one from Photoshop. Not yet: Lab, 1-bit, 32-bit)
 - [~] Krita and OpenRaster preview (tested with made-up packages; not yet with files from Krita or GIMP)
 - [x] ICNS, EXR, Radiance HDR and DDS (ICNS: its PNG sizes. EXR: scanline files, unpacked, RLE or ZIP; not yet PIZ, tiled or the lossy kinds. DDS: DXT1 to DXT5, BC4, BC5 and plain; not yet BC6H or BC7. ICNS is tested with a made-up file, the others against ImageMagick's)
@@ -92,7 +92,7 @@ Goal: See a whole folder at once, in the colours and looks every Recon Towers ap
 - [x] recon-theme v0.12.0: 14 colour families, Light, Dark or Auto, the shared Theme button and the redrawn looks
 
 ## Full RAW (a release of its own, numbered when it ships)
-Status: planned; waits on sample files from real cameras
+Status: planned; free sample files are on the build machine since 26 December
 Goal: Develop the RAW data, not just the preview.
 
 - [ ] Full RAW decoding
@@ -264,3 +264,4 @@ Goal: A big build: everything in one app.
 - 2026-12-24: Takes recon-theme v0.12.0 (owner: fix the theme in all the apps): colour families with Light, Dark or Auto apart, the shared Theme button and the redrawn looks. The shared Preferences and Help buttons are not added yet.
 - 2026-12-24: The grid and the new theme ship together as 1.3.0, ahead of full RAW (hub session's call under the owner's standing yes). Full RAW follows as its own release.
 - 2026-12-24: 1.4.0: rename, move, copy, Trash and compare; the Support button; recon-theme v0.13.0 window sizes.
+- 2026-12-26: 1.4.1: camera details for Canon CR3, found by trying real sample files; takes recon-theme v0.13.1 and recon-core v0.11.1.

@@ -53,14 +53,20 @@
     return found;
   }
 
+  /** The fields named in `wanted` from the first directory of a TIFF block, and the block's byte order. */
+  function first(t, wanted) {
+    const none = { little: false, found: {} };
+    if (!t || t.length < 14) return none;
+    const little = t[0] === 0x49 && t[1] === 0x49;
+    if (!little && !(t[0] === 0x4d && t[1] === 0x4d)) return none;
+    const view = new DataView(t.buffer, t.byteOffset, t.byteLength);
+    if (view.getUint16(2, little) !== 42) return none;
+    return { little, found: directory(t, little, view.getUint32(4, little), wanted) };
+  }
+
   /** The facts in a TIFF block (which is what Exif is). */
   function fromTiff(t) {
-    if (!t || t.length < 14) return {};
-    const little = t[0] === 0x49 && t[1] === 0x49;
-    if (!little && !(t[0] === 0x4d && t[1] === 0x4d)) return {};
-    const view = new DataView(t.buffer, t.byteOffset, t.byteLength);
-    if (view.getUint16(2, little) !== 42) return {};
-    const image = directory(t, little, view.getUint32(4, little), IMAGE);
+    const { little, found: image } = first(t, IMAGE);
     const shot = typeof image.exifAt === 'number' ? directory(t, little, image.exifAt, SHOT) : {};
     const place = typeof image.gpsAt === 'number' ? directory(t, little, image.gpsAt, PLACE) : {};
     return facts(image, shot, place);
@@ -106,6 +112,22 @@
       if (alt) out.altitude = `${place.altRef === 1 ? '−' : ''}${Math.round(alt)} m`;
     }
     return out;
+  }
+
+  /** A Canon CR3 keeps the same lists apart, each a TIFF block in a box of its own: the camera (CMT1), the shot (CMT2)
+   *  and the place (CMT4). The boxes sit near the start of the file. */
+  function fromCr3(b) {
+    const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const head = b.subarray(0, 1048576);
+    const list = (name, wanted) => {
+      for (let at = head.indexOf(0x43, 4); at >= 0 && at + 4 <= head.length; at = head.indexOf(0x43, at + 1)) {
+        if (ascii(head, at, 4) !== name) continue;
+        const end = at - 4 + view.getUint32(at - 4);             // the box's length stands before its name
+        if (end > at + 4 && end <= b.length) return first(b.subarray(at + 4, end), wanted).found;
+      }
+      return {};
+    };
+    return facts(list('CMT1', IMAGE), list('CMT2', SHOT), list('CMT4', PLACE));
   }
 
   const startsExif = (b, at) => ascii(b, at, 4) === 'Exif' && b[at + 4] === 0 && b[at + 5] === 0;
@@ -163,6 +185,7 @@
   function read(bytes, format) {
     try {
       const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      if (format === 'raw' && ascii(b, 4, 8) === 'ftypcrx ') return fromCr3(b);
       return fromTiff(block(b, format));
     } catch {
       return {};

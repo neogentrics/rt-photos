@@ -300,9 +300,9 @@ test('every look reaches every surface: bar, status bar, card, dialog, theme pop
       }
     }
   }
-  // One plain wrapped list: the pop-up may scroll as a whole when the window is short, but nothing inside it is a scroll box of its own
+  // One plain wrapped list: under the pop-up's title its body may scroll when the window is short, but nothing else is a scroll box
   const nested = await page.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) || /auto|scroll/.test(getComputedStyle(e).overflowX)).map((e) => e.className || e.tagName));
-  assert.deepStrictEqual(nested, [], 'a scroll box inside the theme pop-up');
+  assert.deepStrictEqual(nested.filter((name) => name !== 'rt-themepop-body'), [], 'a scroll box inside the theme pop-up');
   t.diagnostic(`${list.themes.filter((x) => !x.flat).length} themes x 8 looks x ${Object.keys(surfaces).length} surfaces read`);
   assert.deepStrictEqual(unchanged, [], 'surfaces a look left as Solid has them');
   await transparency('reduce');
@@ -1271,12 +1271,12 @@ test('Help, Theme and About are one size, taken from the window', async (t) => {
   await until(page, 'a.jpg');
   const sizes = async () => {
     const got = [];
-    for (const [open, box, shut] of [['help', '#help[open]', 'Escape'], ['about', '#about[open]', 'Escape'], [null, '#theme-menu:not([hidden])', null]]) {
+    for (const [open, box, shut] of [['help', '#help[open]', 'Escape'], ['about', '#about[open]', 'Escape'], [null, '#theme-menu:not([hidden])', 'Escape']]) {
       if (open) await app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).click(), open);
       else await page.click('#theme-button');
       await page.waitForSelector(box);
       got.push(await page.$eval(box, (e) => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), innerWidth, innerHeight]));
-      if (shut) await page.keyboard.press(shut); else await page.click('#theme-button');
+      await page.keyboard.press(shut);                // the Theme window can lie over its own button
       await page.waitForSelector(box, { state: 'detached' }).catch(() => {});
     }
     return got;
