@@ -92,7 +92,7 @@ Goal: See a whole folder at once, in the colours and looks every Recon Towers ap
 - [x] recon-theme v0.12.0: 14 colour families, Light, Dark or Auto, the shared Theme button and the redrawn looks
 
 ## Full RAW (a release of its own, numbered when it ships)
-Status: planned; free sample files are on the build machine since 26 December
+Status: developing shipped in 1.5.0; the two below are planned
 Goal: Develop the RAW data, not just the preview.
 
 - [~] Full RAW decoding (1.5.0): LibRaw, only where the stored picture is smaller than the photo; tried on real Sony and Fujifilm sample files, on Linux; not yet with a sideways photo or a real file over 26 megapixels
