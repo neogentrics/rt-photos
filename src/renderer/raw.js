@@ -3,7 +3,7 @@
 // photo. Runs in its own worker (raw-worker.js); the unit tests run it in Node.
 (function (root) {
   const WHOLE = 0.97;                  // a preview this near to the photo's long side is the whole photo: shown as it is
-  const MOST = 70e6;                   // developing needs about 20 bytes a pixel, and the window may use 2 GB
+  const MOST = 62e6;                   // takes in 61-megapixel cameras; developing 62 stays under the window's 2 GB
 
   const covers = (preview, width, height) => Boolean(preview) && Math.max(preview.width, preview.height) >= WHOLE * Math.max(width, height);
 

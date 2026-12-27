@@ -69,7 +69,8 @@ window.Decode = (() => {
       watch = setInterval(() => { if (stale()) finish({ failed: 'stale' }); }, 100);
       worker.onmessage = ({ data }) => { if (data.starting) starting?.(); else finish(data); };
       worker.onerror = () => finish({ failed: 'unreadable' });
-      worker.postMessage(job);
+      // The file's bytes are handed over, not copied: nothing here reads them again, and they go when the worker does.
+      worker.postMessage(job, [job.bytes.buffer]);
     });
   }
 
@@ -95,6 +96,8 @@ window.Decode = (() => {
     const got = await developer(job, { stale, seconds, starting: developing });
     if (got.pixels) {
       const canvas = canvasOf({ rgba: got.pixels, width: got.width, height: got.height });
+      // Hundreds of megabytes, given back now: left to the collector, they would still be there beside the next photo's.
+      got.pixels.buffer.transfer(0);
       return { element: canvas, url: null, width: got.width, height: got.height, developed: true };
     }
     if (stored) return stored;
