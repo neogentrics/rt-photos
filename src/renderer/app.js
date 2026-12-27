@@ -282,14 +282,19 @@ function rotate(by) { view.turn = (view.turn + by + 360) % 360; Object.assign(vi
 
 let platform = 'linux';
 
+function factsFor(p, width, height, developed) {
+  const label = developed ? 'Camera RAW' : p.label;
+  $('facts').textContent = p.format === 'svg' ? label : `${label}, ${width} × ${height}${view.pages > 1 ? `, page ${view.page + 1} of ${view.pages}` : ''}`;
+}
+
 /** Puts a finished picture, an <img> or a canvas, on the stage. */
-function place(p, element, url, width, height) {
+function place(p, element, url, width, height, developed) {
   Object.assign(view, { img: element, url, width, height, picture: p.id });
   if (element.tagName === 'IMG') Object.assign(element, { width, height, alt: p.name, draggable: false });
   else { element.setAttribute('role', 'img'); element.setAttribute('aria-label', p.name); }
   stage.append(element);
   offerClip(p);
-  $('facts').textContent = p.format === 'svg' ? p.label : `${p.label}, ${width} × ${height}${view.pages > 1 ? `, page ${view.page + 1} of ${view.pages}` : ''}`;
+  factsFor(p, width, height, developed);
   pageButtons();
   draw();
   showInfo();
@@ -301,9 +306,18 @@ function place(p, element, url, width, height) {
 async function render(p, id, page = 0, known = 0) {
   const paged = Boolean(READERS[p.format]);
   let made;
+  let stored = null;                         // a camera file's own picture, on screen while the photo is developed
   try {
     made = await window.Decode.open(p, {
       platform, page, stale: () => id !== view.id,
+      first: (preview) => {
+        if (id !== view.id) return;
+        if (!preview) { window.photos.working(p.id); return; }
+        stored = preview;
+        window.photos.shown(p.id);
+        place(p, preview.element, preview.url, preview.width, preview.height);
+      },
+      developing: () => { if (id === view.id && stored) $('facts').textContent += ' · opening at full size…'; },
       // the panel reads the camera file itself first; its picture's own notes fill in when that found none
       inside: (bytes, mime) => { if (id === view.id && mime === 'image/jpeg' && about && !Object.keys(about.exif).length) { about.exif = window.Exif.read(bytes, 'jpeg'); showInfo(); } },
     });
@@ -318,7 +332,18 @@ async function render(p, id, page = 0, known = 0) {
   if (id !== view.id) { window.Decode.release(made); return; }
   window.photos.shown(p.id);
   if (paged) Object.assign(view, { source: p, page, pages: made.pages });
-  place(p, made.element, made.url, made.width, made.height);
+  if (stored) { develop(p, stored, made); return; }
+  place(p, made.element, made.url, made.width, made.height, made.developed);
+}
+
+/** The developed photo takes the stored preview's place, turned the same way and looking at the same part. */
+function develop(p, stored, made) {
+  if (made === stored) { factsFor(p, made.width, made.height); return; }
+  const { turn, fitted, scale, x, y } = view;
+  clear();
+  place(p, made.element, made.url, made.width, made.height, true);
+  Object.assign(view, { turn }, fitted ? {} : { fitted, x, y, scale: (scale * stored.width) / made.width });
+  draw();
 }
 
 /** Show another page of the open picture. The time limit starts again for it. */

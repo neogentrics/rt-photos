@@ -101,7 +101,7 @@
 
   function raw(b) {
     const found = largestJpeg(b);
-    need(found, 'This camera file carries no preview RT Photos can read. It shows only the camera’s stored preview for now.');
+    need(found, 'This camera file carries no preview RT Photos can read.');
     const jpeg = b.subarray(found.from, found.end);
     const orientation = found.exif ? 1 : text(b, 4, 8) === 'ftypcrx ' ? cr3Orientation(b) : orientationIn(b);
     return { bytes: orientation > 1 ? turned(jpeg, orientation) : jpeg, mime: 'image/jpeg' };

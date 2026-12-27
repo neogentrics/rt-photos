@@ -86,6 +86,44 @@ def tiff_raw(extra_fields, blobs, magic=b'II*\0', orientation=1, beneath=None, g
     return head + b''.join(blobs)
 
 
+def developable_dng(orientation):
+    """A whole little DNG: real Bayer sensor data (RGGB, 16 bit) with a preview far smaller than the photo, so the
+    preview can't stand in for it and LibRaw has to develop it. The four blocks, four times the preview's size."""
+    w, h = W * 2, H * 2
+
+    def light(v):
+        v /= 255
+        return int(round(65535 * (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4)))
+    sensor = b''.join(struct.pack('<H', light(pixel(x // 2, y // 2)[(x & 1) + (y & 1)])) for y in range(h) for x in range(w))
+    small = jpeg(16, 12, lambda x, y: pixel(x * 4, y * 4))
+    xyz_to_srgb = (32406, -15372, -4986, -9689, 18758, 415, 557, -2040, 10570)
+    short = lambda *v: struct.pack('<%dH' % len(v), *v)
+    long_ = lambda v: struct.pack('<I', v)
+    fields = [(254, 4, long_(0)), (256, 4, long_(w)), (257, 4, long_(h)), (258, 3, short(16)), (259, 3, short(1)),
+              (262, 3, short(32803)), (271, 2, b'Test\0'), (272, 2, b'Small preview\0'), (273, 4, None), (274, 3, short(orientation)),
+              (277, 3, short(1)), (278, 4, long_(h)), (279, 4, long_(len(sensor))), (33421, 3, short(2, 2)), (33422, 1, bytes((0, 1, 1, 2))),
+              (50706, 1, bytes((1, 4, 0, 0))), (50708, 2, b'Test Small preview\0'), (50714, 3, short(0)), (50717, 4, long_(65535)),
+              (50721, 10, b''.join(struct.pack('<ii', v, 10000) for v in xyz_to_srgb)),
+              (50728, 5, struct.pack('<6I', 1, 1, 1, 1, 1, 1)), (50778, 3, short(21))]
+    sizes = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 10: 8}
+    start = 8 + 2 + len(fields) * 12 + 4
+    tail = b''
+    for tag, kind, raw in fields:
+        if raw is not None and len(raw) > 4:
+            tail += raw + b'\0' * (len(raw) % 2)
+    strip = start + len(tail)
+    entries, at = b'', start
+    for tag, kind, raw in fields:
+        raw = long_(strip) if raw is None else raw
+        if len(raw) <= 4:
+            value = raw.ljust(4, b'\0')
+        else:
+            value = long_(at)
+            at += len(raw) + len(raw) % 2
+        entries += struct.pack('<HHI', tag, kind, len(raw) // sizes[kind]) + value
+    return b'II*\0' + long_(8) + struct.pack('<H', len(fields)) + entries + long_(0) + tail + sensor + small
+
+
 def lossless():
     """The start of a lossless JPEG, as a camera's sensor data begins: larger than the preview, and never to be shown."""
     return b'\xff\xd8\xff\xc3\0\x11\x0c' + struct.pack('>HH', 3000, 4000) + b'\x03' + b'\0' * 9 + b'\xff\xda\0\x02' + b'\x01' * 40 + b'\xff\xd9'

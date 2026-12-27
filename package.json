@@ -1,7 +1,7 @@
 {
   "name": "rt-photos",
   "productName": "RT Photos",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "One safe picture viewer that works on your own computer.",
   "author": "Recon Towers Software <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -14,7 +14,7 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.cjs\"",
     "test:app": "node --test --test-timeout=600000 --test-force-exit test/app.e2e.cjs",
-    "theme:check": "node scripts/theme-sync.mjs v0.13.1 --check",
+    "theme:check": "node scripts/theme-sync.mjs v0.14.1 --check",
     "step-zero": "electron scripts/step-zero/probe.cjs",
     "predist:win": "node scripts/no-winshell.cjs",
     "predist:win:legacy": "node scripts/no-winshell.cjs",
@@ -43,6 +43,9 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "asarUnpack": [
+      "src/renderer/vendor/libraw/**"
+    ],
     "files": [
       "src/**/*",
       "build/icon.png",
