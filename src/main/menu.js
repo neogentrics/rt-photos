@@ -46,6 +46,8 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         item('close', 'Close Picture', 'CmdOrCtrl+W', { enabled: hasPicture }),
         line,
         item('save-copy', 'Save a Copy As…', 'CmdOrCtrl+S', { enabled: hasPicture }),
+        item('crop', 'Crop and Save a Copy…', 'X', { enabled: hasPicture }),
+        item('batch', 'Save Copies of the Folder…', null, { enabled: hasPicture }),
         item('copy', 'Copy Picture', 'CmdOrCtrl+C', { enabled: hasPicture }),
         line,
         item('rename', 'Rename…', 'F2', { enabled: hasPicture }),

@@ -59,7 +59,11 @@
       <button type="button" class="tb-btn" id="recent-off" title="Turn it on again under File, Open Recent">Don’t keep a list</button>
     </section>
   </div>
+  <div id="crop-layer" hidden>
+    <div id="crop-box" class="crop-box"><span data-part="nw"></span><span data-part="n"></span><span data-part="ne"></span><span data-part="e"></span><span data-part="se"></span><span data-part="s"></span><span data-part="sw"></span><span data-part="w"></span></div>
+  </div>
 </main>
+<div id="crop-bar" class="crop-bar" hidden><span id="crop-size" role="status"></span> <button type="button" class="tb-btn tb-primary" id="crop-save">Save a copy…</button> <button type="button" class="tb-btn" id="crop-cancel">Cancel</button></div>
   <section class="grid-view page" id="grid-view" aria-label="All pictures in this folder" hidden>
     <div class="grid-bar">
       <label>Sort by <select id="grid-sort"><option value="name">Name</option><option value="date">Date changed</option><option value="size">Size</option><option value="type">Type</option></select></label>
@@ -118,15 +122,36 @@
   <p>Your original is not changed.</p>
   <div class="choices">
     <label for="save-format">Save as</label>
-    <select id="save-format"><option value="jpg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select>
+    <select id="save-format"><option value="jpg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="clean">The same file, without hidden information</option></select>
     <label for="save-size">Size</label>
     <select id="save-size"><option value="0">Full size</option><option value="4096">Longest side 4096</option><option value="2048">Longest side 2048</option><option value="1024">Longest side 1024</option></select>
     <label for="save-quality">Quality</label>
     <select id="save-quality"><option value="0.95">Highest</option><option value="0.85" selected>High</option><option value="0.7">Smaller file</option></select>
   </div>
-  <p>The copy is turned as you see it. It carries no camera, date or location notes. An animation is saved as one still picture.</p>
+  <p id="save-note">The copy is turned as you see it. It carries no camera, date or location notes. An animation is saved as one still picture.</p>
   <p id="save-result" role="status"></p>
-  <p class="buttons"><button type="button" class="tb-btn tb-primary" id="save-go">Choose where to save…</button> <button type="button" class="tb-btn" id="save-close">Close</button></p>
+  <p class="buttons"><button type="button" class="tb-btn tb-primary" id="save-go">Choose where to save…</button> <button type="button" class="tb-btn" id="save-crop">Crop first…</button> <button type="button" class="tb-btn" id="save-close">Close</button></p>
+</dialog>
+
+<dialog id="crop-drop" class="page shortcuts" aria-labelledby="crop-drop-title">
+  <h2 id="crop-drop-title" tabindex="-1" autofocus>Throw away this crop?</h2>
+  <p class="buttons"><button type="button" class="tb-btn tb-primary" id="crop-drop-no">Keep cropping</button> <button type="button" class="tb-btn" id="crop-drop-yes">Throw it away</button></p>
+</dialog>
+
+<dialog id="batch-box" class="page shortcuts" aria-labelledby="batch-title">
+  <h2 id="batch-title" tabindex="-1" autofocus>Save copies of this folder</h2>
+  <p>Every picture in the folder, into a folder you choose. Nothing is changed or written over.</p>
+  <div class="choices">
+    <label for="batch-format">Save as</label>
+    <select id="batch-format"><option value="clean">The same files, without hidden information</option><option value="jpg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option></select>
+    <label for="batch-size">Size</label>
+    <select id="batch-size"><option value="0">Full size</option><option value="4096">Longest side 4096</option><option value="2048">Longest side 2048</option><option value="1024">Longest side 1024</option></select>
+    <label for="batch-quality">Quality</label>
+    <select id="batch-quality"><option value="0.95">Highest</option><option value="0.85" selected>High</option><option value="0.7">Smaller file</option></select>
+  </div>
+  <p id="batch-note"></p>
+  <p id="batch-result" role="status"></p>
+  <p class="buttons"><button type="button" class="tb-btn tb-primary" id="batch-go">Choose a folder and start…</button> <button type="button" class="tb-btn" id="batch-stop" hidden>Stop</button> <button type="button" class="tb-btn" id="batch-close">Close</button></p>
 </dialog>
 
 <dialog id="rename-box" class="page shortcuts rename" aria-labelledby="rename-title">
@@ -168,6 +193,8 @@
       <p>The mouse wheel zooms, and a picture larger than the window can be dragged. <strong>Fit</strong> shows it whole; <strong>100%</strong> shows its real size.</p>
       <p>Rotating turns only what you see. RT Photos never changes what is inside a picture file.</p>
       <p><strong>File</strong> has <strong>Rename</strong>, <strong>Move to Folder</strong>, <strong>Copy to Folder</strong> and <strong>Move to Recycle Bin</strong> (Trash on Mac and Linux). None of them ever writes over a file that is already there, and nothing is deleted for good.</p>
+      <p><strong>File, Save a Copy As</strong> saves what you see in another form or size. For a JPEG, PNG or WebP it can also copy the file <strong>without hidden information</strong> (camera, date, location and other notes), without re-saving the picture.</p>
+      <p><strong>File, Crop and Save a Copy</strong> (or <strong>X</strong>) keeps the part you choose. <strong>File, Save Copies of the Folder</strong> does either of these to every picture in the folder, into a folder you pick. Your originals stay as they are.</p>
       <p><strong>Compare</strong> (or <strong>C</strong>) puts two pictures of the folder side by side; zoom and drag move both.</p>
       <p>The <strong>ⓘ</strong> button (or <strong>I</strong>) shows the size and date and, if the camera wrote them, the camera, its settings and where the picture was taken. All of it is read on this computer.</p>
       <p><strong>File, Open Recent</strong> lists the last ten pictures you opened. The list stays on this computer; you can clear it or turn it off there.</p>
@@ -192,6 +219,7 @@
         <tr><th scope="row">Move to the Recycle Bin or Trash</th><td>Delete (Mac: Command+Delete)</td></tr>
         <tr><th scope="row">Play a phone photo’s clip</th><td>P; Esc stops it</td></tr>
         <tr><th scope="row">Save a copy</th><td>Ctrl+S</td></tr>
+        <tr><th scope="row">Crop and save a copy</th><td>X; arrows move, Shift+arrows size, Esc leaves</td></tr>
         <tr><th scope="row">Copy the picture</th><td>Ctrl+C</td></tr>
         <tr><th scope="row">Slideshow</th><td>S; Esc ends it</td></tr>
         <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
@@ -247,6 +275,8 @@
 <script src="decode.js"></script>
 <script src="grid.js"></script>
 <script src="compare.js"></script>
+<script src="crop.js"></script>
+<script src="batch.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

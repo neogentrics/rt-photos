@@ -154,3 +154,15 @@ dialog h2[tabindex="-1"]:focus { outline: none; }      /* focused so a screen re
    little deeper than the button's own colour, until the theme's own is. looks.css is linked after this file, hence the
    weight of the selector. */
 :root:root:root[data-surface="metallic"]:not([data-theme|="contrast"]) body .toolbar:not(.status) .tb-btn:not(.tb-primary, :disabled) { border-color: color-mix(in srgb, var(--btn-base, var(--accent)) 65%, black); }
+
+/* Cropping: the part to keep stays clear, with handles on its edges; the rest fades into the desk. */
+#crop-layer { position: absolute; inset: 0; z-index: 3; cursor: crosshair; touch-action: none; }
+.crop-box { position: absolute; box-sizing: border-box; border: 2px solid var(--accent); outline: 1px solid var(--page); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--desk) 72%, transparent); cursor: move; }
+.crop-box span { position: absolute; width: 14px; height: 14px; margin: -8px; box-sizing: border-box; background: var(--accent); border: 2px solid var(--page); }
+.crop-box span:hover { background: var(--accent-2); }
+.crop-box [data-part=nw] { left: 0; top: 0; cursor: nwse-resize; } .crop-box [data-part=n] { left: 50%; top: 0; cursor: ns-resize; }
+.crop-box [data-part=ne] { left: 100%; top: 0; cursor: nesw-resize; } .crop-box [data-part=e] { left: 100%; top: 50%; cursor: ew-resize; }
+.crop-box [data-part=se] { left: 100%; top: 100%; cursor: nwse-resize; } .crop-box [data-part=s] { left: 50%; top: 100%; cursor: ns-resize; }
+.crop-box [data-part=sw] { left: 0; top: 100%; cursor: nesw-resize; } .crop-box [data-part=w] { left: 0; top: 50%; cursor: ew-resize; }
+.crop-bar { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 6px 12px; color: var(--text); }
+#crop-layer[hidden], .crop-bar[hidden] { display: none; }

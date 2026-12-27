@@ -49,4 +49,14 @@ async function writeCopy(target, bytes, source, kind) {
   }
 }
 
-module.exports = { KINDS, withEnding, suggested, sameFile, writeCopy };
+/** A name in `folder` that nothing has yet: "holiday.jpg", then "holiday 2.jpg" and so on. */
+async function unused(folder, source, kind) {
+  const stem = path.join(folder, path.basename(source, path.extname(source)));
+  for (let n = 1; n < 1000; n += 1) {
+    const name = `${stem}${n > 1 ? ` ${n}` : ''}.${kind}`;
+    if (!(await found(name))) return name;
+  }
+  throw new Error('There are too many files of that name there.');
+}
+
+module.exports = { KINDS, withEnding, suggested, sameFile, unused, writeCopy };

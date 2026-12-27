@@ -109,15 +109,15 @@ Goal: Sort a folder of pictures without leaving the app.
 - [x] Compare two pictures side by side
 
 ## v1.5 | Simple fixes
-Status: planned
+Status: built as 1.6.0 except the metadata editor, which waits for the shared module (full RAW took the number 1.5.0)
 Goal: Small changes that never touch the original.
 
-- [~] Rotate, crop and resize, saved as a copy (File, Save a Copy As: turned as shown, and smaller sizes. Cropping is not built yet. The open picture is never written over)
+- [~] Rotate, crop and resize, saved as a copy (1.6.0; the open picture is never written over)
 - [?] Enlarge a picture with a good classic method (Lanczos), no AI: smooth and sharp, but it cannot invent detail that was never there
 - [~] Convert to JPEG, PNG, WebP or AVIF (issue #27: JPEG, PNG and WebP through Save a Copy As. AVIF needs an encoder the app does not have)
 - [ ] Metadata viewer and editor: see a picture's metadata and change creator, title, copyright and the like, so whoever opens it knows whose file it is (shared recon-core module; Press builds it first, Photos adds the image fields)
-- [ ] Metadata scrubber: remove location, camera, software, dates and other hidden fields, for the files the app opens and exports
-- [ ] Do any of these to many pictures at once
+- [~] Metadata scrubber (1.6.0: JPEG, PNG and WebP, without re-saving; other kinds through Save a Copy As, which carries no notes; not yet tried with photos straight from a phone)
+- [~] Do any of these to many pictures at once (1.6.0: the whole folder, cleaned or re-saved and resized; not crop)
 
 ## v1.6 | Show and share
 Status: planned
@@ -266,3 +266,4 @@ Goal: A big build: everything in one app.
 - 2026-12-24: 1.4.0: rename, move, copy, Trash and compare; the Support button; recon-theme v0.13.0 window sizes.
 - 2026-12-26: 1.4.1: camera details for Canon CR3, found by trying real sample files; takes recon-theme v0.13.1 and recon-core v0.11.1.
 - 2026-12-26: 1.5.0: full-size camera RAW with LibRaw (CDDL 1.0), built to WebAssembly; takes recon-theme v0.14.1 and recon-core v0.11.2.
+- 2026-12-26: 1.6.0: the simple fixes (crop, clean copy, whole folder). The metadata editor waits for the shared recon-core module.

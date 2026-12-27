@@ -1205,6 +1205,76 @@ test('a copy is saved in the chosen kind and size, turned as shown, and the orig
   assert.deepStrictEqual(size, [48, 64]);
 });
 
+test('a copy without hidden information, a cropped copy, and copies of the whole folder', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'tidy-'));
+  const out = fs.mkdtempSync(path.join(tmp, 'tidy-out-'));
+  const jpg = fs.readFileSync(path.join(folder, 'a.jpg'));
+  const comment = Buffer.from('SecretPlace');
+  const noted = Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xfe, 0, comment.length + 2]), comment, jpg.subarray(2)]);
+  const originals = { '1.jpg': noted, '2.png': fs.readFileSync(path.join(folder, 'b.png')), '3.gif': fs.readFileSync(path.join(folder, 'c.gif')) };
+  for (const [name, bytes] of Object.entries(originals)) fs.writeFileSync(path.join(dir, name), bytes);
+  const { app, page } = await launch(t, path.join(dir, '1.jpg'));
+  await until(page, '1.jpg');
+  await app.evaluate(({ dialog }, [file, folderOut]) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: file });
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folderOut] });
+  }, [path.join(dir, 'clean.jpg'), out]);
+  const saved = async () => {
+    await page.evaluate(() => { document.getElementById('save-result').textContent = ''; });
+    await page.click('#save-go');
+    await page.waitForFunction(() => document.getElementById('save-result').textContent && !document.getElementById('save-go').disabled);
+    return page.textContent('#save-result');
+  };
+
+  await choose(app, 'save-copy');
+  await page.selectOption('#save-format', 'clean');
+  assert.ok(await page.isDisabled('#save-size'));
+  assert.strictEqual(await saved(), 'Saved as clean.jpg. Left out: comments.');
+  assert.ok(!fs.readFileSync(path.join(dir, 'clean.jpg')).includes('SecretPlace'));
+  await page.click('#save-close');
+
+  // Cropping: nothing is asked while the rectangle is as it came; once it is changed, Esc asks first.
+  await choose(app, 'crop');
+  await page.waitForSelector('#crop-layer', { state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#crop-layer', { state: 'hidden' });
+  await choose(app, 'crop');
+  const before = await page.textContent('#crop-size');
+  await page.keyboard.press('Shift+ArrowLeft');
+  const after = await page.textContent('#crop-size');
+  assert.notStrictEqual(after, before);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#crop-drop[open]');
+  await page.click('#crop-drop-no');
+  await app.evaluate(({ dialog }, file) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: file }); }, path.join(dir, 'part.png'));
+  await page.click('#crop-save');
+  assert.ok(await page.$eval('#save-format [value=clean]', (e) => e.disabled), 'a part is never the same file');
+  await page.selectOption('#save-format', 'png');
+  assert.strictEqual(await saved(), 'Saved as part.png');
+  const part = fs.readFileSync(path.join(dir, 'part.png'));
+  assert.strictEqual(`${part.readUInt32BE(16)} × ${part.readUInt32BE(20)}`, after);
+  await page.click('#save-close');
+  await page.keyboard.press('Escape');                      // saved, so nothing to lose
+  await page.waitForSelector('#crop-layer', { state: 'hidden' });
+  fs.rmSync(path.join(dir, 'clean.jpg'));
+  fs.rmSync(path.join(dir, 'part.png'));
+
+  const run = async (format) => {
+    await page.selectOption('#batch-format', format);
+    await page.evaluate(() => { document.getElementById('batch-result').textContent = ''; });
+    await page.click('#batch-go');
+    await page.waitForFunction(() => /saved in/.test(document.getElementById('batch-result').textContent), null, { timeout: 60000 });
+    return page.textContent('#batch-result');
+  };
+  await choose(app, 'batch');
+  await page.waitForSelector('#batch-box[open]');
+  assert.match(await run('clean'), /^2 copies saved in .*1 passed by/);
+  assert.ok(!fs.readFileSync(path.join(out, '1.jpg')).includes('SecretPlace'));
+  assert.match(await run('jpg'), /^3 copies saved in /);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['1 2.jpg', '1.jpg', '2.jpg', '2.png', '3.jpg']);
+  for (const [name, bytes] of Object.entries(originals)) assert.deepStrictEqual(fs.readFileSync(path.join(dir, name)), bytes, `${name} is as it was`);
+});
+
 test('a slideshow moves through the folder, passes a damaged picture, and ends with Esc', async (t) => {
   const dir = fs.mkdtempSync(path.join(tmp, 'slides-'));
   fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '1.jpg'));

@@ -4,28 +4,32 @@
 (function (root) {
   const MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-  /** A canvas of the picture: turned by `turn` degrees, no longer than `longest` on a side (0: as it is), on white if asked. */
-  function draw({ element, width, height, turn }, longest = 0, white = false) {
-    const scale = longest ? Math.min(1, longest / Math.max(width, height)) : 1;
-    const w = Math.max(1, Math.round(width * scale));
-    const h = Math.max(1, Math.round(height * scale));
+  /**
+   * A canvas of the picture: turned by `turn` degrees, cut to `crop` ({ x, y, width, height } of the turned picture) if
+   * given, no longer than `longest` on a side (0: as it is), on white if asked.
+   */
+  function draw({ element, width, height, turn }, longest = 0, white = false, crop = null) {
+    const [W, H] = turn % 180 ? [height, width] : [width, height];
+    const part = crop || { x: 0, y: 0, width: W, height: H };
+    const scale = longest ? Math.min(1, longest / Math.max(part.width, part.height)) : 1;
     const canvas = document.createElement('canvas');
-    canvas.width = turn % 180 ? h : w;
-    canvas.height = turn % 180 ? w : h;
+    canvas.width = Math.max(1, Math.round(part.width * scale));
+    canvas.height = Math.max(1, Math.round(part.height * scale));
     const g = canvas.getContext('2d');
     if (!g) throw new Error('no canvas');
     if (white) { g.fillStyle = '#fff'; g.fillRect(0, 0, canvas.width, canvas.height); }
     g.imageSmoothingQuality = 'high';
-    g.translate(canvas.width / 2, canvas.height / 2);
+    g.scale(canvas.width / part.width, canvas.height / part.height);
+    g.translate(W / 2 - part.x, H / 2 - part.y);
     g.rotate((turn * Math.PI) / 180);
-    g.drawImage(element, -w / 2, -h / 2, w, h);
+    g.drawImage(element, -width / 2, -height / 2, width, height);
     return canvas;
   }
 
   /** The file's bytes for a copy of `shown` as kind 'jpg', 'png' or 'webp'. */
-  async function encode(shown, kind, { longest = 0, quality = 0.85 } = {}) {
+  async function encode(shown, kind, { longest = 0, quality = 0.85, crop = null } = {}) {
     // JPEG has no see-through: white goes behind it.
-    const canvas = draw(shown, longest, kind === 'jpg');
+    const canvas = draw(shown, longest, kind === 'jpg', crop);
     try {
       const blob = await new Promise((done) => canvas.toBlob(done, MIME[kind], quality));
       if (!blob || blob.type !== MIME[kind]) throw new Error('not encoded');

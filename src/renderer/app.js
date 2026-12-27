@@ -8,6 +8,7 @@ const MAX_SCALE = 32;
 
 function clear() {
   dropClip();
+  window.Crop.stop();
   view.img?.remove();
   if (view.img?.tagName === 'CANVAS') view.img.width = 0;      // give its memory back now
   if (view.url) URL.revokeObjectURL(view.url);
@@ -263,6 +264,7 @@ function draw() {
   view.y = Math.max(-room(h, stage.clientHeight), Math.min(room(h, stage.clientHeight), view.y));
   view.img.style.transform = `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) rotate(${view.turn}deg) scale(${view.scale})`;
   view.img.classList.toggle('pixels', view.scale * window.devicePixelRatio >= 4);
+  window.Crop.place(sideways() ? view.height : view.width, sideways() ? view.width : view.height, view.scale, view.x, view.y);
   stage.classList.toggle('movable', w > stage.clientWidth || h > stage.clientHeight);
   $('zoom').textContent = `${Math.round(view.scale * window.devicePixelRatio * 100)}%`;
 }
@@ -278,7 +280,7 @@ function zoom(factor, px = 0, py = 0) {
 
 function fit() { view.fitted = true; draw(); }
 function actual() { Object.assign(view, { scale: 1 / window.devicePixelRatio, x: 0, y: 0, fitted: false }); draw(); }
-function rotate(by) { view.turn = (view.turn + by + 360) % 360; Object.assign(view, { x: 0, y: 0 }); draw(); }
+function rotate(by) { window.Crop.stop(); view.turn = (view.turn + by + 360) % 360; Object.assign(view, { x: 0, y: 0 }); draw(); }
 
 let platform = 'linux';
 
@@ -438,6 +440,8 @@ const BUTTONS = {
   info: () => toggleInfo(),
   motion: () => playClip(),
   'save-copy': () => openSave(),
+  crop: () => startCrop(),
+  batch: () => { if (view.img) { slideshow(false); window.Crop.stop(); window.Batch.open(platform); } },
   copy: () => copyShown(),
   slideshow: () => slideshow(!slides.on),
   grid: () => { window.Compare.close(); window.Grid.toggle(); },
@@ -626,10 +630,32 @@ function openSave() {
   if (!view.img) return;
   slideshow(false);
   $('save-result').textContent = '';
-  $('save-quality').disabled = $('save-format').value === 'png';
+  // The same file without its notes is offered for the three kinds that can be copied that way, and never for a part.
+  const clean = $('save-format').querySelector('[value=clean]');
+  clean.hidden = clean.disabled = window.Crop.active() || !['jpeg', 'png', 'webp'].includes(about?.format);
+  if (clean.disabled && $('save-format').value === 'clean') $('save-format').value = 'jpg';
+  $('save-crop').hidden = window.Crop.active();
+  saveChoices();
   if (!saveBox.open) saveBox.showModal();
 }
-$('save-format').addEventListener('change', () => { $('save-quality').disabled = $('save-format').value === 'png'; });
+function saveChoices() {
+  const same = $('save-format').value === 'clean';
+  $('save-size').disabled = same;
+  $('save-quality').disabled = same || $('save-format').value === 'png';
+  $('save-note').textContent = same
+    ? 'The picture itself is not re-saved, so nothing is lost. Camera, date, location and other notes are left out; the colour profile and which way up stay, as the file has them.'
+    : `${window.Crop.active() ? 'The copy is the part you chose' : 'The copy is turned as you see it'}. It carries no camera, date or location notes. An animation is saved as one still picture.`;
+}
+function startCrop() {
+  if (!view.img || window.Compare.isOpen() || window.Grid.isOpen()) return;
+  slideshow(false);
+  stopClip();
+  if (saveBox.open) saveBox.close();
+  window.Crop.start(draw);
+}
+$('save-crop').addEventListener('click', startCrop);
+$('crop-save').addEventListener('click', openSave);
+$('save-format').addEventListener('change', saveChoices);
 $('save-close').addEventListener('click', () => saveBox.close());
 $('save-go').addEventListener('click', async () => {
   const shown = shownNow();
@@ -639,9 +665,12 @@ $('save-go').addEventListener('click', async () => {
   $('save-go').disabled = true;
   $('save-result').textContent = '';
   try {
-    const bytes = await window.Output.encode(shown, kind, { longest: Number($('save-size').value), quality: Number($('save-quality').value) });
-    const done = await window.photos.saveCopy(id, kind, bytes);
-    if (done.saved) $('save-result').textContent = `Saved as ${done.saved}`;
+    const done = kind === 'clean' ? await window.photos.saveClean(id)
+      : await window.photos.saveCopy(id, kind, await window.Output.encode(shown, kind, { longest: Number($('save-size').value), quality: Number($('save-quality').value), crop: window.Crop.rect() }));
+    if (done.saved) {
+      window.Crop.saved();
+      $('save-result').textContent = `Saved as ${done.saved}${done.removed ? `. ${done.removed.length ? `Left out: ${done.removed.join(', ')}.` : 'It had no hidden information.'}` : ''}`;
+    }
     else if (done.error) $('save-result').textContent = done.error;
   } catch {
     $('save-result').textContent = 'This picture can’t be saved as a copy.';
@@ -703,11 +732,11 @@ function onMenu(command) {
 
 const KEYS = {
   '[': 'page-previous', ']': 'page-next', ArrowLeft: 'previous', ArrowRight: 'next', PageUp: 'previous', PageDown: 'next', '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out',
-  0: 'fit', 1: 'actual', g: 'grid', G: 'grid', c: 'compare', C: 'compare', F2: 'rename', Delete: 'trash', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
+  0: 'fit', 1: 'actual', g: 'grid', G: 'grid', c: 'compare', C: 'compare', F2: 'rename', Delete: 'trash', i: 'info', s: 'slideshow', S: 'slideshow', p: 'motion', P: 'motion', x: 'crop', X: 'crop', r: 'rotate-right', R: 'rotate-left', f: 'full', F11: 'full',
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'F1') { event.preventDefault(); onMenu('help'); return; }
-  if (event.target.tagName === 'SELECT' || event.target.closest?.('.rt-themepop') || help.open || aboutBox.open || defaultBox.open || saveBox.open || renameBox.open || document.getElementById('whatsNew')?.open) return;
+  if (event.target.tagName === 'SELECT' || event.target.closest?.('.rt-themepop') || help.open || aboutBox.open || defaultBox.open || saveBox.open || renameBox.open || window.Batch.isOpen() || $('crop-drop').open || document.getElementById('whatsNew')?.open) return;
   if (window.Grid.isOpen() && !((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o')) {
     const onTile = { F2: 'rename', Delete: 'trash' }[event.key];
     if (onTile && event.target.closest?.('#grid-list')) { event.preventDefault(); window.Grid.act(BUTTONS[onTile]); return; }
@@ -716,6 +745,13 @@ document.addEventListener('keydown', (event) => {
   if (window.Compare.isOpen()) {
     if (['Delete', 'F2'].includes(event.key)) { event.preventDefault(); note('Press Open on one of the two first, then rename it or move it.'); return; }
     if (window.Compare.key(event)) return;
+  }
+  // While cropping, the arrows and Esc are the rectangle's; zooming still works, and nothing else acts.
+  if (window.Crop.active()) {
+    if (window.Crop.key(event)) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); openSave(); return; }
+    if (['+', '=', '-', '0', '1'].includes(event.key) && !event.ctrlKey && !event.metaKey) { event.preventDefault(); BUTTONS[KEYS[event.key]](); }
+    return;
   }
   if (platform === 'darwin' && event.metaKey && event.key === 'Backspace') { event.preventDefault(); BUTTONS.trash(); return; }
   if (event.key === '?') { event.preventDefault(); onMenu('keys'); return; }

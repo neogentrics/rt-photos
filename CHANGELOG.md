@@ -4,6 +4,19 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-26
+### In short
+- **Share a picture without its hidden information.** Save a Copy As can copy a JPEG, PNG or WebP without camera, date, location and other notes, and without re-saving the picture.
+- **Crop.** Keep just the part you want, saved as a copy.
+- **A whole folder at once.** Save copies of every picture, cleaned or in another format or size.
+
+Your originals are never changed.
+
+### Added
+- File, Save a Copy As: "The same file, without hidden information". The colour profile and which way up stay. A second picture or short clip tucked into the file (such as a phone's HDR layer or motion clip) is left out too.
+- File, Crop and Save a Copy (X). Drag the handles or draw a new rectangle; arrows move it and Shift+arrows size it.
+- File, Save Copies of the Folder: every picture into a folder you choose, with a Stop button. A name that is already there gets a number; nothing is written over.
+
 ## [1.5.0] - 2026-12-26
 ### In short
 - **Camera RAW photos open at full size.** Where the camera stored only a small picture in the file, RT Photos shows it at once, then develops the photo itself and swaps it in.

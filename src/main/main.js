@@ -7,6 +7,7 @@
 //  - a picture that hangs or swells the viewing process ends that process, not the app.
 const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, session, shell } = require('electron');
 const save = require('./save');
+const { clean } = require('./clean');
 const organize = require('./organize');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -272,6 +273,70 @@ async function saveCopy(id, kind, bytes) {
   return { saved: path.basename(target) };
 }
 
+// A copy without the hidden information: made here from the file itself, so the picture in it is not re-saved.
+async function cleanOf(file) {
+  const stat = await fs.promises.stat(file);
+  if (!stat.isFile() || stat.size > limits.fileBytes) throw new Error('This file can’t be read.');
+  return clean(await fs.promises.readFile(file));
+}
+
+async function saveClean(id) {
+  const source = list.files[list.index];
+  if (id !== turn || !source) return { cancelled: true };
+  try {
+    const made = await cleanOf(source);
+    if (!made) return { error: 'This kind of file can’t be copied that way. Choose JPEG, PNG or WebP.' };
+    const [name, endings] = save.KINDS[made.kind];
+    const picked = await dialog.showSaveDialog(win, {
+      title: 'Save a copy', defaultPath: await save.suggested(source, made.kind), filters: [{ name, extensions: endings }], properties: ['showOverwriteConfirmation'],
+    });
+    if (picked.canceled || !picked.filePath) return { cancelled: true };
+    const target = save.withEnding(picked.filePath, made.kind);
+    await save.writeCopy(target, made.bytes, source, made.kind);
+    return { saved: path.basename(target), removed: made.removed };
+  } catch (err) { return { error: err.message }; }
+}
+
+// Copies of the whole folder. The list is taken when the folder to save into is chosen; the page names pictures by number.
+let batch = null;
+async function batchStart() {
+  const files = [...list.files];
+  if (!files.length) return { count: 0 };
+  const picked = await dialog.showOpenDialog(win, { title: 'Where to save the copies', defaultPath: path.dirname(files[0]), properties: ['openDirectory', 'createDirectory'] });
+  if (picked.canceled || !picked.filePaths[0]) return { count: 0 };
+  batch = { folder: picked.filePaths[0], files };
+  return { count: files.length, names: files.map((f) => path.basename(f)), folder: path.basename(batch.folder) };
+}
+
+async function batchWrite(source, kind, bytes) {
+  try {
+    const target = await save.unused(batch.folder, source, kind);
+    await save.writeCopy(target, bytes, source, kind);
+    return { saved: path.basename(target) };
+  } catch (err) { return { error: err.message }; }
+}
+
+async function batchClean(i) {
+  const source = batch?.files[i];
+  if (!source) return { error: 'No such picture.' };
+  try {
+    const made = await cleanOf(source);
+    return made ? batchWrite(source, made.kind, made.bytes) : { passed: true };
+  } catch (err) { return { error: err.message }; }
+}
+
+async function batchRead(i) {
+  const file = batch?.files[i];
+  if (!file) return null;
+  const name = path.basename(file);
+  let result;
+  try { result = await read(file); } catch { return { problem: 'The file can’t be read.' }; }
+  if (result.problem) return { problem: result.problem };
+  const { format, label, mime, width, height } = result.info;
+  guard(name);
+  return { name, bytes: result.bytes, format, label, mime, width, height, size: result.size, maxPixels: limits.pixels };
+}
+
 async function copyPicture(bytes) {
   if (!(bytes instanceof Uint8Array) || !save.KINDS.png[2](bytes)) return false;
   try { await clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })]); } catch { return false; }
@@ -535,6 +600,12 @@ function start() {
   ipcMain.handle('default-set', (event, ids) => (event.sender === win?.webContents ? makeDefault(ids) : false));
   ipcMain.handle('strip', () => toggleStrip());
   ipcMain.handle('save-copy', (event, id, kind, bytes) => (event.sender === win?.webContents && Number.isInteger(id) ? saveCopy(id, kind, bytes) : { cancelled: true }));
+  ipcMain.handle('save-clean', (event, id) => (ours(event) && Number.isInteger(id) ? saveClean(id) : { cancelled: true }));
+  ipcMain.handle('batch-start', (event) => (ours(event) ? batchStart() : { count: 0 }));
+  ipcMain.handle('batch-clean', (event, i) => (ours(event) && Number.isInteger(i) ? batchClean(i) : { error: 'No such picture.' }));
+  ipcMain.handle('batch-read', (event, i) => (ours(event) && Number.isInteger(i) ? batchRead(i) : null));
+  ipcMain.handle('batch-save', (event, i, kind, bytes) => (ours(event) && batch?.files[i] && Object.hasOwn(save.KINDS, kind) ? batchWrite(batch.files[i], kind, bytes) : { error: 'No such picture.' }));
+  ipcMain.handle('batch-end', (event) => { if (ours(event)) batch = null; });
   ipcMain.handle('copy-picture', (event, bytes) => event.sender === win?.webContents && copyPicture(bytes));
   ipcMain.handle('thumb', (event, i) => {
     const { files } = list;
