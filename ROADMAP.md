@@ -186,7 +186,7 @@ Goal: Build new pictures from old ones.
 - [?] Size presets for book covers and social posts
 
 ## v2.5 | Smart tools on your computer
-Status: proposed
+Status: on hold by the owner, 26 December 2026 (no local AI model support for now)
 Goal: Local models only; nothing is uploaded.
 
 - [?] Find similar pictures
