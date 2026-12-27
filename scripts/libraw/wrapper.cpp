@@ -37,6 +37,11 @@ KEEP int rt_develop() {
   raw->imgdata.params.use_camera_wb = 1;    // the colour balance the camera chose
   raw->imgdata.params.output_bps = 8;
   raw->imgdata.params.output_color = 1;     // sRGB
+  raw->imgdata.params.gamm[0] = 1 / 2.4;    // and sRGB's brightness curve: LibRaw's own default is the video one, which
+  raw->imgdata.params.gamm[1] = 12.92;      // shows darker on a screen
+  // Fuji's X-Trans sensors: one pass of LibRaw's method instead of its default three, which is several times slower and
+  // looks the same on screen.
+  if (raw->imgdata.idata.filters == LIBRAW_XTRANS) raw->imgdata.params.user_qual = 2;
   int err = raw->unpack();
   if (!err) err = raw->dcraw_process();
   if (!err) made = raw->dcraw_make_mem_image(&err);

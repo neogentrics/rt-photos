@@ -1285,7 +1285,7 @@ test('Help, Theme and About are one size, taken from the window', async (t) => {
       await page.waitForSelector(box);
       got.push(await page.$eval(box, (e) => [Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height), innerWidth, innerHeight]));
       await page.keyboard.press(shut);                // the Theme window can lie over its own button
-      await page.waitForSelector(box, { state: 'detached' }).catch(() => {});
+      await page.waitForSelector(box, { state: 'hidden' }).catch(() => {});
     }
     return got;
   };
