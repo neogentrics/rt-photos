@@ -95,7 +95,7 @@ Goal: See a whole folder at once, in the colours and looks every Recon Towers ap
 Status: planned; free sample files are on the build machine since 26 December
 Goal: Develop the RAW data, not just the preview.
 
-- [ ] Full RAW decoding
+- [~] Full RAW decoding (1.5.0): LibRaw, only where the stored picture is smaller than the photo; tried on real Sony and Fujifilm sample files, on Linux; not yet with a sideways photo or a real file over 26 megapixels
 - [ ] Exposure and white balance for viewing
 - [ ] Histogram and clipped-highlight marks
 
@@ -239,7 +239,7 @@ Goal: A big build: everything in one app.
 | Camera RAW preview | v1.2 | Our reader of the built-in JPEG | |
 | PSD, PSB, KRA, ORA, Sketch, Procreate | v1.2 | Our readers | Flattened picture or preview only |
 | ICNS, EXR, HDR, DDS | v1.2 | Our readers | |
-| Camera RAW, full | own release | LibRaw | New cameras need a newer version |
+| Camera RAW, full | v1.5 | LibRaw | New cameras need a newer version |
 
 ## Changes to this roadmap
 - 2026-12-07: First version of the plan.
@@ -265,3 +265,4 @@ Goal: A big build: everything in one app.
 - 2026-12-24: The grid and the new theme ship together as 1.3.0, ahead of full RAW (hub session's call under the owner's standing yes). Full RAW follows as its own release.
 - 2026-12-24: 1.4.0: rename, move, copy, Trash and compare; the Support button; recon-theme v0.13.0 window sizes.
 - 2026-12-26: 1.4.1: camera details for Canon CR3, found by trying real sample files; takes recon-theme v0.13.1 and recon-core v0.11.1.
+- 2026-12-26: 1.5.0: full-size camera RAW with LibRaw (CDDL 1.0), built to WebAssembly; takes recon-theme v0.14.1 and recon-core v0.11.2.

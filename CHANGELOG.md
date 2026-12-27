@@ -4,6 +4,18 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+### In short
+- **Camera RAW photos open at full size.** Where the camera stored only a small picture in the file, RT Photos shows it at once, then develops the photo itself and swaps it in.
+- **The newest look**, shared with the other Recon Towers apps.
+
+### Added
+- Full-size camera RAW, using LibRaw 0.22.3. It runs on your computer, in its own process, and your file is not changed. It takes a few seconds, and longer for Fujifilm files. The developed photo uses the camera's colour balance, and can look a little darker or flatter than the camera's own picture.
+- Photos over 62 megapixels, and files LibRaw can't develop (including DNG files with lossy or Deflate compression), still show the picture stored in the file. In Compare, a photo that takes too long to develop does the same.
+
+### Changed
+- Takes recon-theme v0.14.1 and recon-core v0.11.2.
+
 ## [1.4.1] - 2026-12-26
 ### In short
 - **Canon CR3 photos now show their camera details.** Date taken, camera, lens and settings appear under Information.
