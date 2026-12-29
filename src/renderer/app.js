@@ -443,6 +443,8 @@ const BUTTONS = {
   crop: () => startCrop(),
   batch: () => { if (view.img) { slideshow(false); window.Crop.stop(); window.Batch.open(platform); } },
   copy: () => copyShown(),
+  print: () => printShown(),
+  wallpaper: () => wallpaperShown(),
   slideshow: () => slideshow(!slides.on),
   grid: () => { window.Compare.close(); window.Grid.toggle(); },
   compare: () => toggleCompare(),
@@ -683,6 +685,37 @@ async function copyShown() {
   try { await window.photos.copyPicture(await window.Output.encode(shown, 'png')); } catch { /* nothing is put on the clipboard */ }
 }
 
+// Print and wallpaper: what is on screen, turned as it is shown, or the part chosen while cropping.
+let printing = false;
+async function printShown() {
+  const shown = shownNow();
+  if (!shown || printing || window.Grid.isOpen() || window.Compare.isOpen()) return;
+  printing = true;
+  slideshow(false);
+  const sheet = $('print-sheet');
+  try {
+    const bytes = await window.Output.encode(shown, 'jpg', { quality: 0.95, crop: window.Crop.rect() });
+    sheet.src = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+    await sheet.decode();
+    told(await window.photos.print(sheet.naturalWidth > sheet.naturalHeight));
+  } catch {
+    note('This picture can’t be printed.', true);
+  }
+  URL.revokeObjectURL(sheet.src);
+  sheet.removeAttribute('src');
+  printing = false;
+}
+async function wallpaperShown() {
+  const shown = shownNow();
+  if (!shown || window.Grid.isOpen() || window.Compare.isOpen()) return;
+  slideshow(false);
+  try {
+    told(await window.photos.setWallpaper(await window.Output.encode(shown, 'jpg', { longest: 8192, quality: 0.95, crop: window.Crop.rect() })));
+  } catch {
+    note('This picture can’t be set as the wallpaper.', true);
+  }
+}
+
 // A slideshow: full screen, moving on through the folder until Esc. A picture that can't open is passed by.
 const slides = { on: false, seconds: 5, timer: 0 };
 function nextSlide() {
@@ -758,6 +791,7 @@ document.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); BUTTONS.open(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'w') { event.preventDefault(); window.photos.close(); return; }
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); openSave(); return; }
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'p') { event.preventDefault(); printShown(); return; }
   // With words selected, Ctrl+C copies the words, as everywhere.
   if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'c' && !String(window.getSelection())) { event.preventDefault(); copyShown(); return; }
   if (event.ctrlKey || event.metaKey || event.altKey) return;

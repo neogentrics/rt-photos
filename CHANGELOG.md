@@ -4,6 +4,19 @@ What changed in each release of RT Photos. The app shows these after an update (
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-28
+### In short
+- **Print.** File, Print (Ctrl+P) puts the picture on one page through your system's print box.
+- **Set as wallpaper.** Put the picture on your desktop from the File menu.
+- **Linux shows the app's icon** in menus and the dock, instead of a plain gear.
+
+### Added
+- File, Print: turned as you see it, or the part you chose while cropping. A wide picture starts on a sideways page. On Linux with no printer set up, the app says so (the system's box cannot open).
+- File, Set as Wallpaper: Windows, macOS, and on Linux GNOME, KDE, Cinnamon and MATE; the item is left out on other desktops. The app keeps a copy of the picture in its own folder for this.
+
+### Fixed
+- Linux: the app had no icon in menus and the dock (issue #46).
+
 ## [1.6.0] - 2026-12-26
 ### In short
 - **Share a picture without its hidden information.** Save a Copy As can copy a JPEG, PNG or WebP without camera, date, location and other notes, and without re-saving the picture.

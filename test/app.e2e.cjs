@@ -1275,6 +1275,58 @@ test('a copy without hidden information, a cropped copy, and copies of the whole
   for (const [name, bytes] of Object.entries(originals)) assert.deepStrictEqual(fs.readFileSync(path.join(dir, name)), bytes, `${name} is as it was`);
 });
 
+test('printing sends one page with the picture on it, and the wallpaper is a copy set by the desktop’s own command', async (t) => {
+  const dir = fs.mkdtempSync(path.join(tmp, 'show-'));
+  const bin = path.join(dir, 'bin');
+  fs.mkdirSync(bin);
+  // A stand-in for gsettings, which writes down what it was told
+  fs.writeFileSync(path.join(bin, 'gsettings'), '#!/bin/sh\necho "$@" >> "$(dirname "$0")/told"\n', { mode: 0o755 });
+  const original = path.join(dir, 'a.jpg');
+  fs.copyFileSync(path.join(folder, 'a.jpg'), original);
+  const before = fs.readFileSync(original);
+  const { app, page } = await launch(t, original, { XDG_CURRENT_DESKTOP: 'GNOME', PATH: `${bin}:${process.env.PATH}` });
+  await until(page, 'a.jpg');
+  await app.evaluate(({ BrowserWindow }) => {
+    const web = BrowserWindow.getAllWindows()[0].webContents;
+    web.getPrintersAsync = async () => globalThis.printers || [];
+    web.print = (options, done) => {
+      web.printToPDF({ landscape: options.landscape, preferCSSPageSize: true }).then((pdf) => { globalThis.printed = { options, pdf: pdf.toString('latin1') }; done(true, ''); }, (e) => done(false, e.message));
+    };
+  });
+  if (process.platform === 'linux') {
+    await choose(app, 'print');
+    await page.waitForSelector('#note:not([hidden])');
+    assert.match(await page.textContent('#note'), /^No printer is set up/);
+    await page.click('#note');
+  }
+  await app.evaluate(() => { globalThis.printers = [{ name: 'Paper' }]; });
+  await choose(app, 'print');
+  await page.waitForFunction(() => !document.getElementById('print-sheet').hasAttribute('src'));
+  let printed = null;
+  for (let i = 0; i < 100 && !printed; i += 1) { printed = await app.evaluate(() => globalThis.printed || null); await page.waitForTimeout(100); }
+  assert.strictEqual(printed.pdf.match(/\/Type\s*\/Page\b/g).length, 1, 'one page');
+  assert.ok(printed.pdf.includes('/Image'), 'with the picture on it');
+  assert.ok(await page.isHidden('#note'), 'and nothing to report');
+
+  if (process.platform !== 'linux') return;
+  await choose(app, 'wallpaper');
+  await page.waitForSelector('#note:not([hidden])');
+  assert.match(await page.textContent('#note'), /^Set as your wallpaper/);
+  const told = fs.readFileSync(path.join(bin, 'told'), 'utf8').trim().split('\n');
+  assert.strictEqual(told.length, 2);
+  assert.match(told[0], /^set org\.gnome\.desktop\.background picture-uri file:\/\/.+\/wallpaper\/wallpaper-a\.jpg$/);
+  for (const next of ['b', 'a']) {
+    await page.evaluate(() => { document.getElementById('note').hidden = true; });
+    await page.waitForTimeout(20);
+    await choose(app, 'wallpaper');
+    await page.waitForSelector('#note:not([hidden])');
+    assert.ok(fs.readFileSync(path.join(bin, 'told'), 'utf8').trim().endsWith(`wallpaper-${next}.jpg`));
+  }
+  const user = await app.evaluate(({ app: a }) => a.getPath('userData'));
+  assert.deepStrictEqual(fs.readdirSync(path.join(user, 'wallpaper')).sort(), ['wallpaper-a.jpg', 'wallpaper-b.jpg']);
+  assert.deepStrictEqual(fs.readFileSync(original), before);
+});
+
 test('a slideshow moves through the folder, passes a damaged picture, and ends with Esc', async (t) => {
   const dir = fs.mkdtempSync(path.join(tmp, 'slides-'));
   fs.copyFileSync(path.join(folder, 'a.jpg'), path.join(dir, '1.jpg'));

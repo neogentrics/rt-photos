@@ -120,13 +120,13 @@ Goal: Small changes that never touch the original.
 - [~] Do any of these to many pictures at once (1.6.0: the whole folder, cleaned or re-saved and resized; not crop)
 
 ## v1.6 | Show and share
-Status: planned
+Status: built as 1.7.0, not yet released
 Goal: Get pictures onto a screen or paper.
 
 - [x] Slideshow (S; 3, 5 or 10 seconds; Esc ends it)
-- [ ] Print
+- [~] Print (1.7.0; one picture to a page; tried on Linux with a pretend printer)
 - [x] Copy picture to the clipboard (Ctrl+C)
-- [ ] Set as wallpaper
+- [~] Set as wallpaper (1.7.0; tried on Linux GNOME; not yet on Windows or Mac)
 
 ## v1.7 | Cut out a background (no AI)
 Status: proposed
@@ -267,3 +267,4 @@ Goal: A big build: everything in one app.
 - 2026-12-26: 1.4.1: camera details for Canon CR3, found by trying real sample files; takes recon-theme v0.13.1 and recon-core v0.11.1.
 - 2026-12-26: 1.5.0: full-size camera RAW with LibRaw (CDDL 1.0), built to WebAssembly; takes recon-theme v0.14.1 and recon-core v0.11.2.
 - 2026-12-26: 1.6.0: the simple fixes (crop, clean copy, whole folder). The metadata editor waits for the shared recon-core module.
+- 2026-12-28: 1.7.0: print and set as wallpaper; Linux icon fixed. Builds on GitHub are stopped until the owner says so, so 1.5.0 to 1.7.0 wait and may go out together.

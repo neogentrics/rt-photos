@@ -23,7 +23,7 @@ module.exports = {
   directories: { ...base.directories, output: 'dist-legacy' },
   // What the packaged app reports as its own name: the settings folder is named after it, so this keeps the old one.
   // updateChannel: src/main/update-feed.js reads it, so this build looks for legacy.yml and not the new build's update file.
-  extraMetadata: { name: 'recon-photos', productName: 'Recon Photos', updateChannel: 'legacy' },
+  extraMetadata: { name: 'recon-photos', productName: 'Recon Photos', desktopName: 'recon-photos.desktop', updateChannel: 'legacy' },
   publish: [{ ...base.publish[0], channel: 'legacy' }],
   win: { ...base.win, target: ['nsis'] },
   nsis: { ...base.nsis, artifactName: 'Recon-Photos-Setup-${version}.${ext}' },

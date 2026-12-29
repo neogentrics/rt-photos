@@ -195,6 +195,7 @@
       <p><strong>File</strong> has <strong>Rename</strong>, <strong>Move to Folder</strong>, <strong>Copy to Folder</strong> and <strong>Move to Recycle Bin</strong> (Trash on Mac and Linux). None of them ever writes over a file that is already there, and nothing is deleted for good.</p>
       <p><strong>File, Save a Copy As</strong> saves what you see in another form or size. For a JPEG, PNG or WebP it can also copy the file <strong>without hidden information</strong> (camera, date, location and other notes), without re-saving the picture.</p>
       <p><strong>File, Crop and Save a Copy</strong> (or <strong>X</strong>) keeps the part you choose. <strong>File, Save Copies of the Folder</strong> does either of these to every picture in the folder, into a folder you pick. Your originals stay as they are.</p>
+      <p><strong>File, Print</strong> (or <strong>Ctrl+P</strong>) opens your system’s print box with the picture fitted to one page (a printer has to be set up). <strong>File, Set as Wallpaper</strong> puts the picture on your desktop; RT Photos keeps a copy of it in its own folder for that, and your original can be moved afterwards. The wallpaper item is there only on desktops RT Photos knows how to set.</p>
       <p><strong>Compare</strong> (or <strong>C</strong>) puts two pictures of the folder side by side; zoom and drag move both.</p>
       <p>The <strong>ⓘ</strong> button (or <strong>I</strong>) shows the size and date and, if the camera wrote them, the camera, its settings and where the picture was taken. All of it is read on this computer.</p>
       <p><strong>File, Open Recent</strong> lists the last ten pictures you opened. The list stays on this computer; you can clear it or turn it off there.</p>
@@ -221,6 +222,7 @@
         <tr><th scope="row">Save a copy</th><td>Ctrl+S</td></tr>
         <tr><th scope="row">Crop and save a copy</th><td>X; arrows move, Shift+arrows size, Esc leaves</td></tr>
         <tr><th scope="row">Copy the picture</th><td>Ctrl+C</td></tr>
+        <tr><th scope="row">Print</th><td>Ctrl+P</td></tr>
         <tr><th scope="row">Slideshow</th><td>S; Esc ends it</td></tr>
         <tr><th scope="row">Full screen</th><td>F or F11; Esc leaves it</td></tr>
         <tr><th scope="row">Help</th><td>F1</td></tr>
@@ -278,5 +280,6 @@
 <script src="crop.js"></script>
 <script src="batch.js"></script>
 <script src="app.js"></script>
+<img id="print-sheet" class="print-sheet" alt="">
 </body>
 </html>

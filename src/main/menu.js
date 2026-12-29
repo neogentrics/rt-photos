@@ -12,7 +12,7 @@ const plain = (text) => String(text).replace(/&/g, '&&');
  * `send(command)` tells the page; `about()` shows the About box. `settings` ticks the chosen theme and look; `recent` is
  * the list of recent pictures' paths, `keep` whether one is kept, and `hasPicture` whether there is one to close.
  */
-function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, several = false, bin = 'Trash', strip = false, toggleStrip, slideSeconds = 5, setSlideSeconds, mac = false }) {
+function menuTemplate({ send, about, version, themes, looks, settings = {}, recent = [], keep = true, hasPicture = false, openRecent, clearRecent, keepRecent, several = false, bin = 'Trash', strip = false, toggleStrip, slideSeconds = 5, setSlideSeconds, mac = false, wallpaper = false }) {
   const item = (id, label, accelerator, extra = {}) => ({ id, label, ...(accelerator ? { accelerator, registerAccelerator: false } : {}), click: () => send(id), ...extra });
   const aboutItem = { id: 'about', label: `About RT Photos ${version}`, click: about };
   const line = { type: 'separator' };
@@ -49,6 +49,8 @@ function menuTemplate({ send, about, version, themes, looks, settings = {}, rece
         item('crop', 'Crop and Save a Copy…', 'X', { enabled: hasPicture }),
         item('batch', 'Save Copies of the Folder…', null, { enabled: hasPicture }),
         item('copy', 'Copy Picture', 'CmdOrCtrl+C', { enabled: hasPicture }),
+        item('print', 'Print…', 'CmdOrCtrl+P', { enabled: hasPicture }),
+        ...(wallpaper ? [item('wallpaper', 'Set as Wallpaper', null, { enabled: hasPicture })] : []),
         line,
         item('rename', 'Rename…', 'F2', { enabled: hasPicture }),
         item('move', 'Move to Folder…', null, { enabled: hasPicture }),

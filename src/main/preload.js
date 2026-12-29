@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('photos', {
   toggleStrip: () => ipcRenderer.invoke('strip'),
   saveCopy: (id, kind, bytes) => ipcRenderer.invoke('save-copy', id, kind, bytes),
   saveClean: (id) => ipcRenderer.invoke('save-clean', id),
+  print: (wide) => ipcRenderer.invoke('print', wide),
+  setWallpaper: (bytes) => ipcRenderer.invoke('wallpaper', bytes),
   batchStart: () => ipcRenderer.invoke('batch-start'),
   batchClean: (i) => ipcRenderer.invoke('batch-clean', i),
   batchRead: (i) => ipcRenderer.invoke('batch-read', i),

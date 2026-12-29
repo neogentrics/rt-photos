@@ -9,6 +9,7 @@ const { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, Menu, ses
 const save = require('./save');
 const { clean } = require('./clean');
 const organize = require('./organize');
+const wallpaper = require('./wallpaper');
 const fs = require('node:fs');
 const path = require('node:path');
 const { sniff, refusal, LIMITS } = require('./sniff');
@@ -127,6 +128,7 @@ function buildMenu() {
   const version = app.getVersion();
   Menu.setApplicationMenu(Menu.buildFromTemplate(menuTemplate({
     strip: stripOn(),
+    wallpaper: wallpaper.desktop(process.platform, process.env) !== null,
     toggleStrip, slideSeconds: slideSeconds(), setSlideSeconds,
     send: (command) => (command === 'check-updates' ? checkForUpdates(true) : command === 'close' ? closePicture() : win?.webContents.send('menu', command)),
     about: () => win?.webContents.send('about', { version, selfUpdates: canSelfUpdate() }),
@@ -335,6 +337,33 @@ async function batchRead(i) {
   const { format, label, mime, width, height } = result.info;
   guard(name);
   return { name, bytes: result.bytes, format, label, mime, width, height, size: result.size, maxPixels: limits.pixels };
+}
+
+/** The system's own print box; a picture wider than tall starts out on a sideways page. */
+async function printShown(wide) {
+  // On Linux, with no printer set up, the print box never opens at all: say what is missing.
+  if (process.platform === 'linux' && !(await win.webContents.getPrintersAsync()).length) return { error: 'No printer is set up on this computer. Add one in your system’s settings, then try again.' };
+  return new Promise((done) => win.webContents.print({ landscape: wide }, (success, reason) => done(success || /cancel/i.test(reason) ? {} : { error: 'The picture couldn’t be sent to a printer.' })));
+}
+
+/** A copy of what is on screen, kept in the app's own folder, put on the desktop by the system's own command. */
+async function setWallpaper(bytes) {
+  if (!(bytes instanceof Uint8Array) || !save.KINDS.jpg[2](bytes)) return { error: 'This picture can’t be set as the wallpaper.' };
+  const folder = path.join(app.getPath('userData'), 'wallpaper');
+  try {
+    await fs.promises.mkdir(folder, { recursive: true });
+    // Two names, taken in turn: at most two copies are ever kept, and a new name is how some desktops notice a change.
+    const [a, b] = ['a', 'b'].map((n) => path.join(folder, `wallpaper-${n}.jpg`));
+    const written = (file) => fs.promises.stat(file).then((s) => s.mtimeMs, () => 0);
+    const file = (await written(a)) <= (await written(b)) ? a : b;
+    await fs.promises.writeFile(file, bytes);
+    for (const { run, args, env, may } of wallpaper.commands(process.platform, process.env, file) || []) {
+      try { await new Promise((done, fail) => execFile(run, args, { env, timeout: 30000, windowsHide: true }, (error) => (error ? fail(error) : done()))); } catch (error) { if (!may) throw error; }
+    }
+    return { said: 'Set as your wallpaper. Your system’s settings change it back.' };
+  } catch {
+    return { error: 'The wallpaper couldn’t be set.' };
+  }
 }
 
 async function copyPicture(bytes) {
@@ -606,6 +635,8 @@ function start() {
   ipcMain.handle('batch-read', (event, i) => (ours(event) && Number.isInteger(i) ? batchRead(i) : null));
   ipcMain.handle('batch-save', (event, i, kind, bytes) => (ours(event) && batch?.files[i] && Object.hasOwn(save.KINDS, kind) ? batchWrite(batch.files[i], kind, bytes) : { error: 'No such picture.' }));
   ipcMain.handle('batch-end', (event) => { if (ours(event)) batch = null; });
+  ipcMain.handle('print', (event, wide) => (event.sender === win?.webContents ? printShown(wide === true) : {}));
+  ipcMain.handle('wallpaper', (event, bytes) => (event.sender === win?.webContents ? setWallpaper(bytes) : {}));
   ipcMain.handle('copy-picture', (event, bytes) => event.sender === win?.webContents && copyPicture(bytes));
   ipcMain.handle('thumb', (event, i) => {
     const { files } = list;
